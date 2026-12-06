@@ -56,7 +56,7 @@ git clone https://github.com/xingxiaoyiyio/plc-robotics-animation-lesson.git \
 
 **打包文件安装**
 
-如果客户端支持导入 `.skill` 文件，先用 `skill-creator` 的打包脚本生成，或直接使用目录安装。
+下载 [plc-robotics-animation-lesson.skill](plc-robotics-animation-lesson.skill)，按客户端的技能导入流程安装。这个文件与目录内容一致，已经包含示例和文档。
 
 **环境要求**
 
