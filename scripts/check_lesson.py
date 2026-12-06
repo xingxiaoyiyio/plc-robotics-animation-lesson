@@ -20,6 +20,9 @@ COMPONENT_TYPES = {
     "solenoid", "cylinder", "robot_arm", "terminal",
     "vfd", "servo_drive", "encoder", "thermal_relay", "safety_relay",
     "hmi", "conveyor", "analog_sensor", "control_block",
+    "hydraulic_pump", "relief_valve", "directional_valve", "hydraulic_cylinder",
+    "pressure_gauge", "temp_sensor", "pressure_transmitter", "flow_meter",
+    "heater", "remote_io", "network_switch", "motion_profile",
 }
 WIRE_TYPES = {
     "l1", "l2", "l3", "power_24v", "power_0v",

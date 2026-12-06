@@ -114,6 +114,8 @@ python3 scripts/check_lesson.py output/<slug>.html
 
 `vfd` `servo_drive` `encoder` `thermal_relay` `safety_relay` `hmi` `conveyor` `analog_sensor` `control_block`
 
+`hydraulic_pump` `relief_valve` `directional_valve` `hydraulic_cylinder` `pressure_gauge` `temp_sensor` `pressure_transmitter` `flow_meter` `heater` `remote_io` `network_switch` `motion_profile`
+
 PLC 图元默认画 **X0–X3 / Y0–Y3** 八个引脚。可以在元件上写 `diLabels` / `doLabels`（各 4 个标签），把引脚改成 X10–X13、Y20–Y23 这类编号；一块 PLC 仍只有 4 进 4 出，点位更多时用两块 `plc` 元件分别标号。`plcMapping` 里可以列更多点，但画布只点亮图元上的 4+4 个。
 
 图元按常见电气符号简化绘制，仅用于教学示意，不是 GB/T 4728 / IEC 60617 标准符号库。
@@ -142,6 +144,18 @@ PLC 图元默认画 **X0–X3 / Y0–Y3** 八个引脚。可以在元件上写 `
 - 输送线：`running` `speed` `direction`
 - 模拟量传感器：`value` `unit` `detected`
 - 通用控制块：`active` `value` `badgeText`，用于伺服三环、PID、通信架构这类框图
+- 液压泵：`running` `pressureBar`
+- 溢流阀：`open` `setBar`
+- 换向阀：`position`（`left` / `center` / `right`）
+- 液压缸：`extended`
+- 压力表：`pressureBar`
+- 温度传感器：`valueC`
+- 压力变送器：`value` `unit`
+- 流量计：`value` `unit`
+- 加热器：`on` `powerPct` `tempC`
+- 远程 I/O：`online`
+- 网络交换机：`online`
+- 运动曲线：`phase`（`accel` / `cruise` / `decel` / `stop`）`speedPct`
   - `armAngle` 单位是度，绕机械臂根部旋转：负值抬臂、正值压臂，常用 `-40` 到 `20`
   - 机械臂的 `energized: true` 会让末端夹爪变绿，表示正在抓取
 

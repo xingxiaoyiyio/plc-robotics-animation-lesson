@@ -362,6 +362,8 @@
               <span><i style="background:#f59e0b;"></i>主电/控制</span>
               <span><i style="background:#22d3ee;"></i>信号流</span>
               <span><i style="background:#38bdf8;"></i>0V 回路</span>
+              <span><i style="background:#c084fc;"></i>模拟量</span>
+              <span><i style="background:#f97316;"></i>总线</span>
             </div>
           </div>
         </div>
@@ -1106,6 +1108,93 @@
           g.appendChild(el("line", { x1: 54, y1: 0, x2: 62, y2: 0, stroke: active ? "#34D399" : "#64748B", "stroke-width": 2 }));
           g.appendChild(svgText(0, 5, state.value || comp.code || "BLOCK", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: active ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
           g.appendChild(svgText(0, 28, state.badgeText || (active ? "● 运算中" : "○ 待机"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "hydraulic_pump") {
+          const running = Boolean(state.running || energized);
+          const bar = state.pressureBar !== undefined ? state.pressureBar : 0;
+          g.appendChild(el("circle", { cx: -28, cy: -2, r: 17, fill: "#0B1220", stroke: running ? "#60A5FA" : "#475569", "stroke-width": 2 }));
+          g.appendChild(el("polygon", { points: "-36,4 -20,4 -28,-10", fill: running ? "#60A5FA" : "#64748B" }));
+          g.appendChild(svgText(14, -2, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 26, running ? "● 液压泵运行" : "○ 液压泵停止", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "relief_valve") {
+          const open = Boolean(state.open || energized);
+          const bar = state.setBar !== undefined ? state.setBar : 160;
+          g.appendChild(el("rect", { x: -28, y: -16, width: 56, height: 32, rx: 3, fill: "#1E293B", stroke: open ? "#F59E0B" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -18, y1: 8, x2: -18, y2: -8, stroke: "#94A3B8", "stroke-width": 2 }));
+          g.appendChild(el("path", { d: "M -12 -8 l 8 0 l -8 8 l 8 0", fill: "none", stroke: open ? "#FBBF24" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(12, -2, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, open ? "▲ 溢流开启" : "● 关闭保压", { "text-anchor": "middle", "font-size": 9.5, fill: open ? "#FBBF24" : "#34D399" }));
+        } else if (comp.type === "directional_valve") {
+          const pos = ({ left: 0, center: 1, right: 2 })[state.position] !== undefined ? ({ left: 0, center: 1, right: 2 })[state.position] : 1;
+          [-36, -12, 12].forEach(function (x, idx) {
+            g.appendChild(el("rect", { x: x, y: -15, width: 24, height: 30, rx: 2, fill: idx === pos ? "#1D4ED8" : "#1E293B", stroke: idx === pos ? "#60A5FA" : "#475569", "stroke-width": 1.5 }));
+            if (idx === 0) g.appendChild(el("line", { x1: x + 5, y1: 0, x2: x + 19, y2: 0, stroke: "#CBD5E1", "stroke-width": 2 }));
+            if (idx === 1) { g.appendChild(el("line", { x1: x + 5, y1: -5, x2: x + 19, y2: 5, stroke: "#94A3B8", "stroke-width": 1.6 })); g.appendChild(el("line", { x1: x + 19, y1: -5, x2: x + 5, y2: 5, stroke: "#94A3B8", "stroke-width": 1.6 })); }
+            if (idx === 2) g.appendChild(el("line", { x1: x + 19, y1: 0, x2: x + 5, y2: 0, stroke: "#CBD5E1", "stroke-width": 2 }));
+          });
+          g.appendChild(svgText(0, 27, "● " + ({ left: "左位", center: "中位", right: "右位" })[state.position || "center"], { "text-anchor": "middle", "font-size": 9.5, fill: "#60A5FA" }));
+        } else if (comp.type === "hydraulic_cylinder") {
+          const extended = Boolean(state.extended || energized);
+          const shift = extended ? 26 : 0;
+          g.appendChild(el("rect", { x: -54, y: -14, width: 70, height: 28, rx: 3, fill: "#1E293B", stroke: "#60A5FA", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -44 + shift, y: -11, width: 10, height: 22, rx: 1, fill: "#60A5FA" }));
+          g.appendChild(el("rect", { x: -34 + shift, y: -3, width: 66, height: 6, rx: 2, fill: extended ? "#93C5FD" : "#CBD5E1" }));
+          g.appendChild(svgText(0, 27, extended ? "▶ 液压缸伸出" : "◀ 液压缸缩回", { "text-anchor": "middle", "font-size": 9.5, fill: extended ? "#60A5FA" : "#94A3B8" }));
+        } else if (comp.type === "pressure_gauge") {
+          const bar = state.pressureBar !== undefined ? state.pressureBar : 0;
+          const angle = -120 + Math.max(0, Math.min(1, bar / 250)) * 240;
+          g.appendChild(el("circle", { cx: 0, cy: -2, r: 18, fill: "#0B1220", stroke: "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 0, y1: -2, x2: 0, y2: -15, stroke: bar > 200 ? "#F87171" : "#38BDF8", "stroke-width": 2, transform: "rotate(" + angle + " 0 -2)" }));
+          g.appendChild(el("circle", { cx: 0, cy: -2, r: 3, fill: "#F8FAFC" }));
+          g.appendChild(svgText(0, 27, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 9.5, fill: "#F8FAFC", "font-family": "monospace" }));
+        } else if (comp.type === "temp_sensor") {
+          const value = state.valueC !== undefined ? state.valueC : 25;
+          g.appendChild(el("line", { x1: -12, y1: -14, x2: -12, y2: 6, stroke: "#94A3B8", "stroke-width": 3 }));
+          g.appendChild(el("circle", { cx: -12, cy: 10, r: 6, fill: value > 80 ? "#EF4444" : value > 50 ? "#F59E0B" : "#38BDF8" }));
+          g.appendChild(svgText(8, 0, value.toFixed(1) + " °C", { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, value > 80 ? "▲ 温度偏高" : "● 温度正常", { "text-anchor": "middle", "font-size": 9.5, fill: value > 80 ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "pressure_transmitter") {
+          const value = state.value !== undefined ? state.value : 0;
+          const unit = state.unit || "bar";
+          g.appendChild(el("circle", { cx: -18, cy: -2, r: 15, fill: "#1E293B", stroke: "#38BDF8", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-18, 2, "PT", { "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(svgText(16, 0, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, "● 压力变送", { "text-anchor": "middle", "font-size": 9.5, fill: "#34D399" }));
+        } else if (comp.type === "flow_meter") {
+          const value = state.value !== undefined ? state.value : 0;
+          const unit = state.unit || "L/min";
+          g.appendChild(el("circle", { cx: -18, cy: -2, r: 15, fill: "#1E293B", stroke: "#2DD4BF", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-18, 2, "FT", { "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#2DD4BF", "font-family": "monospace" }));
+          g.appendChild(svgText(16, 0, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, "● 流量检测", { "text-anchor": "middle", "font-size": 9.5, fill: "#34D399" }));
+        } else if (comp.type === "heater") {
+          const on = Boolean(state.on || energized);
+          const pct = state.powerPct !== undefined ? state.powerPct : (on ? 100 : 0);
+          const temp = state.tempC !== undefined ? state.tempC : 25;
+          g.appendChild(el("rect", { x: -42, y: -16, width: 84, height: 32, rx: 3, fill: "#1E293B", stroke: on ? "#F59E0B" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("path", { d: "M -26 -8 l 8 0 l -4 8 l 8 0 l -4 8", fill: "none", stroke: on ? "#FBBF24" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(18, 0, pct.toFixed(0) + "%", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, on ? "● 加热中 " + temp.toFixed(0) + "°C" : "○ 停止 " + temp.toFixed(0) + "°C", { "text-anchor": "middle", "font-size": 9.5, fill: on ? "#FBBF24" : "#94A3B8" }));
+        } else if (comp.type === "remote_io") {
+          const online = Boolean(state.online || energized);
+          g.appendChild(el("rect", { x: -50, y: -18, width: 100, height: 36, rx: 3, fill: "#1E293B", stroke: online ? "#F97316" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -7, "REMOTE I/O", { "font-size": 8, "font-weight": 700, fill: "#F97316", "font-family": "monospace" }));
+          for (let i = 0; i < 4; i++) g.appendChild(el("rect", { x: -36 + i * 19, y: 2, width: 12, height: 9, rx: 1, fill: online ? "#F97316" : "#0F172A", opacity: 0.9 }));
+          g.appendChild(svgText(0, 27, online ? "● 总线在线" : "○ 总线离线", { "text-anchor": "middle", "font-size": 9.5, fill: online ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "network_switch") {
+          const online = Boolean(state.online || energized);
+          g.appendChild(el("rect", { x: -44, y: -16, width: 88, height: 32, rx: 3, fill: "#1E293B", stroke: online ? "#F97316" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-34, -5, "SWITCH", { "font-size": 8, "font-weight": 700, fill: "#F97316", "font-family": "monospace" }));
+          for (let i = 0; i < 4; i++) g.appendChild(el("rect", { x: -34 + i * 18, y: 3, width: 11, height: 8, rx: 1, fill: online ? "#F97316" : "#0F172A" }));
+          g.appendChild(svgText(0, 27, online ? "● 网络在线" : "○ 网络断开", { "text-anchor": "middle", "font-size": 9.5, fill: online ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "motion_profile") {
+          const phase = state.phase || "stop";
+          const pct = state.speedPct !== undefined ? state.speedPct : 0;
+          g.appendChild(el("rect", { x: -50, y: -18, width: 100, height: 36, rx: 2, fill: "#0B1220", stroke: "#334155", "stroke-width": 1 }));
+          const pts = "-42,10 -22,-10 22,-10 42,10";
+          g.appendChild(el("polyline", { points: pts, fill: "none", stroke: "#475569", "stroke-width": 1.5 }));
+          const activePoints = { accel: "-42,10 -22,-10", cruise: "-22,-10 22,-10", decel: "22,-10 42,10" };
+          if (activePoints[phase]) g.appendChild(el("polyline", { points: activePoints[phase], fill: "none", stroke: "#38BDF8", "stroke-width": 2.5 }));
+          g.appendChild(svgText(0, 27, ({ accel: "● 加速段", cruise: "● 匀速段", decel: "● 减速段" })[phase] || "○ 停止", { "text-anchor": "middle", "font-size": 9.5, fill: phase === "stop" ? "#94A3B8" : "#38BDF8" }));
         } else {
           const active = closed || energized;
           g.appendChild(el("circle", { cx: -26, cy: 0, r: 4, fill: active ? "#34D399" : "#64748B" }));
