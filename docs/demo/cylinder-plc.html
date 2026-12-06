@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>单电控电磁阀与气缸 PLC 控制原理 · PLC与机器人交互动画课件</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .topbar-meta {
+      font-size: 12px;
+      color: var(--text-subtle);
+      white-space: nowrap;
+    }
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-pad { padding: 18px 20px; }
+    .header-block { padding: 0 4px 4px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-wrap: balance;
+    }
+    .def-line {
+      margin: 4px 0;
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    .analogy-line {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-dark:hover { background: #1e293b; }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .stage-wrap {
+      background: #0f172a;
+      user-select: none;
+    }
+    .stage-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .stage-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { display: inline-block; width: 12px; height: 2px; }
+    .col-stack { display: flex; flex-direction: column; gap: 16px; }
+    .step-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #0369a1;
+      font-variant-numeric: tabular-nums;
+    }
+    .step-title {
+      margin: 4px 0 10px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .sub-text { margin: 0; font-size: 13.5px; color: #334155; line-height: 1.6; }
+    .ladder {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #075985;
+      word-break: break-all;
+    }
+    .step-pills {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .step-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .step-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: left;
+    }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    .code-editor {
+      width: 100%;
+      height: 260px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      background: #020617;
+      color: #f1f5f9;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .error-msg {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 12px;
+    }
+    .ok-msg {
+      font-size: 12px;
+      color: #047857;
+      font-weight: 500;
+    }
+    @keyframes wireFlowForward {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes wireFlowReverse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 36; }
+    }
+    @keyframes rotorSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-wire-flow {
+      stroke-dasharray: 8 10;
+      animation: wireFlowForward 0.75s linear infinite;
+    }
+    .animate-wire-flow-reverse {
+      stroke-dasharray: 8 10;
+      animation: wireFlowReverse 0.75s linear infinite;
+    }
+    .animate-rotor-slow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: rotorSpin 2.4s linear infinite;
+    }
+    .animate-rotor-fast {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: rotorSpin 0.55s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">工控智绘 · 知识点动画讲解</div>
+    <div class="topbar-meta" id="topbar-meta">离线独立版</div>
+  </header>
+
+  <main class="container">
+    <div class="col-stack">
+      <div class="header-block">
+        <h1 id="lesson-title">加载中…</h1>
+        <p class="def-line" id="lesson-subtitle"></p>
+        <p class="analogy-line" id="lesson-analogy"></p>
+      </div>
+
+      <section class="card">
+        <div class="toolbar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:12px;font-weight:500;color:#475569;">分步动画演示</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span id="step-counter" style="font-family:var(--font-mono);font-size:12px;color:#475569;margin-right:4px;"></span>
+            <button type="button" class="btn" id="btn-prev">上一步</button>
+            <button type="button" class="btn btn-primary" id="btn-play">暂停</button>
+            <button type="button" class="btn" id="btn-next">下一步</button>
+            <button type="button" class="btn" id="btn-reset">重播</button>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <svg id="schematic-svg" class="stage-svg" viewBox="0 0 1000 580" role="img" aria-label="交互式电路与动作原理画布"></svg>
+          <div class="stage-footer">
+            <div id="stage-callout" style="min-width:0;"></div>
+            <div class="legend">
+              <span><i style="background:#f59e0b;"></i>主电/控制</span>
+              <span><i style="background:#22d3ee;"></i>信号流</span>
+              <span><i style="background:#38bdf8;"></i>0V 回路</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-stack">
+      <section class="card card-pad" id="step-narration-card"></section>
+      <section class="card card-pad">
+        <div class="tabs">
+          <button type="button" class="seg-btn active" data-tab="component">元件说明</button>
+          <button type="button" class="seg-btn" data-tab="plc" id="tab-plc">PLC 接线</button>
+          <button type="button" class="seg-btn" data-tab="code">驱动代码</button>
+        </div>
+        <div id="tab-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 替换此处 JSON 数据即可快速生成任意工控/PLC知识点动画页面 -->
+  <script id="lesson-data" type="application/json">
+{
+  "id": "single-solenoid-cylinder-plc",
+  "title": "单电控电磁阀与气缸 PLC 控制原理",
+  "subtitle": "PLC 采集启动按钮 X0 后置位 Y0，驱动两位五通单电控电磁阀换向；气缸伸出到位，磁性开关把 X1 反馈给 PLC，程序复位 Y0，电磁阀失电靠弹簧使气缸缩回。",
+  "laymanAnalogy": "就像门上的弹簧合页：按下按钮相当于用手把门推开，松手后弹簧把门拉回原位。磁性开关是门框上的碰珠，门一到位就“咔哒”一声告诉 PLC：到底了，可以松手了。",
+  "zones": [
+    {
+      "id": "input",
+      "label": "输入与电源区",
+      "x": 26,
+      "y": 24,
+      "width": 294,
+      "height": 532
+    },
+    {
+      "id": "logic",
+      "label": "PLC 控制区",
+      "x": 336,
+      "y": 24,
+      "width": 336,
+      "height": 532
+    },
+    {
+      "id": "output",
+      "label": "电磁阀与气缸执行区",
+      "x": 688,
+      "y": 24,
+      "width": 286,
+      "height": 532
+    }
+  ],
+  "plcMapping": [
+    {
+      "io": "X0 (DI)",
+      "device": "SB1 启动按钮 (NO)",
+      "role": "触发气缸伸出动作"
+    },
+    {
+      "io": "X1 (DI)",
+      "device": "SQ1 伸出到位开关",
+      "role": "气缸伸出限位反馈信号"
+    },
+    {
+      "io": "Y0 (DO)",
+      "device": "YV1 电磁阀线圈",
+      "role": "得电换向，压缩空气推动气缸伸出"
+    }
+  ],
+  "wiringTips": [
+    {
+      "title": "单电控与双电控的区别",
+      "detail": "单电控阀失电靠弹簧复位，才能用 Y0 断开让气缸缩回；双电控阀断电保持位置，必须另设复位线圈。"
+    },
+    {
+      "title": "磁性开关选型",
+      "detail": "NPN 与 PNP 只决定输出极性，接入 PLC 前先确认公共端接法，不要接反。"
+    }
+  ],
+  "components": [
+    {
+      "id": "DC24V",
+      "type": "power_24v",
+      "code": "DC 24V",
+      "name": "开关电源",
+      "laymanRole": "为按钮、PLC 与电磁阀提供安全直流电。",
+      "techSpec": "DC 24V",
+      "x": 173,
+      "y": 96
+    },
+    {
+      "id": "SB1",
+      "type": "button_no",
+      "code": "SB1",
+      "name": "启动按钮",
+      "laymanRole": "按下发出启动请求信号。",
+      "techSpec": "NO 常开",
+      "x": 173,
+      "y": 240,
+      "color": "green"
+    },
+    {
+      "id": "SQ1",
+      "type": "sensor",
+      "code": "SQ1",
+      "name": "伸出到位开关",
+      "laymanRole": "感应活塞磁环位置，确认伸出到位。",
+      "techSpec": "NPN 常开 24V",
+      "x": 173,
+      "y": 395
+    },
+    {
+      "id": "PLC1",
+      "type": "plc",
+      "code": "PLC",
+      "name": "控制核心",
+      "laymanRole": "采集 X0/X1 信号，按程序置位或复位 Y0。",
+      "techSpec": "DI: X0,X1 · DO: Y0",
+      "x": 504,
+      "y": 240
+    },
+    {
+      "id": "YV1",
+      "type": "solenoid",
+      "code": "YV1",
+      "name": "两位五通单电控阀",
+      "laymanRole": "线圈得电换向供气，失电靠弹簧复位。",
+      "techSpec": "DC 24V 线圈",
+      "x": 831,
+      "y": 175
+    },
+    {
+      "id": "CYL1",
+      "type": "cylinder",
+      "code": "CYL1",
+      "name": "双作用气缸",
+      "laymanRole": "受气压驱动伸出，失电后由弹簧阀排气缩回。",
+      "techSpec": "气动执行器",
+      "x": 831,
+      "y": 365
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_24_sb1",
+      "fromId": "DC24V",
+      "fromPin": "bottom",
+      "toId": "SB1",
+      "toPin": "top",
+      "wireType": "power_24v",
+      "label": "+24V",
+      "activeInSteps": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "w_sb1_plc",
+      "fromId": "SB1",
+      "fromPin": "right",
+      "toId": "PLC1",
+      "toPin": "left",
+      "wireType": "signal",
+      "label": "X0 信号",
+      "activeInSteps": [
+        1
+      ]
+    },
+    {
+      "id": "w_plc_yv1",
+      "fromId": "PLC1",
+      "fromPin": "right",
+      "toId": "YV1",
+      "toPin": "left",
+      "wireType": "control",
+      "label": "Y0 驱动",
+      "activeInSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "w_yv1_cyl",
+      "fromId": "YV1",
+      "fromPin": "bottom",
+      "toId": "CYL1",
+      "toPin": "top",
+      "wireType": "pneumatic",
+      "label": "压缩空气",
+      "activeInSteps": [
+        2
+      ]
+    },
+    {
+      "id": "w_sq1_plc",
+      "fromId": "SQ1",
+      "fromPin": "right",
+      "toId": "PLC1",
+      "toPin": "bottom",
+      "wireType": "signal",
+      "label": "X1 到位",
+      "activeInSteps": [
+        2
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stepIndex": 0,
+      "title": "通电待机 · 气缸位于原点",
+      "laymanSummary": "24V 电源就绪，启动按钮未按下，PLC 没有输出，电磁阀断电，气缸由弹簧保持在缩回位置。",
+      "durationMs": 2600,
+      "ladderRung": "X0 = 0 · Y0 = 0",
+      "callout": {
+        "targetId": "CYL1",
+        "text": "初始状态：气缸缩回原点"
+      },
+      "activeWires": [
+        "w_24_sb1"
+      ],
+      "states": {
+        "DC24V": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SQ1": {
+          "detected": false
+        },
+        "PLC1": {
+          "energized": true,
+          "activeInputs": [],
+          "activeOutputs": []
+        },
+        "YV1": {
+          "energized": false
+        },
+        "CYL1": {
+          "extended": false
+        }
+      }
+    },
+    {
+      "stepIndex": 1,
+      "title": "按下 SB1 · PLC 置位 Y0",
+      "laymanSummary": "按下 SB1，X0 变为 ON，PLC 程序置位 Y0，电磁阀线圈得电换向，压缩空气进入气缸无杆腔。",
+      "durationMs": 3000,
+      "ladderRung": "X0 = 1 -> SET Y0",
+      "callout": {
+        "targetId": "YV1",
+        "text": "PLC 输出 Y0，电磁阀换向供气"
+      },
+      "activeWires": [
+        "w_24_sb1",
+        "w_sb1_plc",
+        "w_plc_yv1"
+      ],
+      "states": {
+        "DC24V": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": true,
+          "contactsClosed": true
+        },
+        "SQ1": {
+          "detected": false
+        },
+        "PLC1": {
+          "energized": true,
+          "activeInputs": [
+            "X0"
+          ],
+          "activeOutputs": [
+            "Y0"
+          ]
+        },
+        "YV1": {
+          "energized": true
+        },
+        "CYL1": {
+          "extended": false
+        }
+      }
+    },
+    {
+      "stepIndex": 2,
+      "title": "气缸伸出到位 · X1 反馈",
+      "laymanSummary": "活塞杆伸出到位，磁性开关 SQ1 动作，X1 变为 ON；PLC 保持 Y0 输出，气缸停在伸出端。",
+      "durationMs": 3400,
+      "ladderRung": "Y0 = 1 · X1 = 1 -> 保持",
+      "callout": {
+        "targetId": "CYL1",
+        "text": "气缸伸出到位，SQ1 触发反馈"
+      },
+      "activeWires": [
+        "w_24_sb1",
+        "w_plc_yv1",
+        "w_yv1_cyl",
+        "w_sq1_plc"
+      ],
+      "states": {
+        "DC24V": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SQ1": {
+          "detected": true
+        },
+        "PLC1": {
+          "energized": true,
+          "activeInputs": [
+            "X1"
+          ],
+          "activeOutputs": [
+            "Y0"
+          ]
+        },
+        "YV1": {
+          "energized": true
+        },
+        "CYL1": {
+          "extended": true
+        }
+      }
+    },
+    {
+      "stepIndex": 3,
+      "title": "复位 Y0 · 弹簧使气缸缩回",
+      "laymanSummary": "PLC 收到到位信号后复位 Y0，电磁阀失电，弹簧把阀芯推回初始位置，气缸排气缩回原点。",
+      "durationMs": 3000,
+      "ladderRung": "X1 = 1 -> RESET Y0",
+      "callout": {
+        "targetId": "PLC1",
+        "text": "收到 X1 到位确认，复位 Y0"
+      },
+      "activeWires": [
+        "w_24_sb1"
+      ],
+      "states": {
+        "DC24V": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SQ1": {
+          "detected": false
+        },
+        "PLC1": {
+          "energized": true,
+          "activeInputs": [],
+          "activeOutputs": []
+        },
+        "YV1": {
+          "energized": false
+        },
+        "CYL1": {
+          "extended": false
+        }
+      }
+    }
+  ]
+}
+</script>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const WIRE_COLORS = {
+        l1: { active: "#F59E0B", idle: "#473D25" },
+        l2: { active: "#10B981", idle: "#1E3F35" },
+        l3: { active: "#EF4444", idle: "#452429" },
+        power_24v: { active: "#FB7185", idle: "#45232E" },
+        power_0v: { active: "#38BDF8", idle: "#1E3448" },
+        control: { active: "#FBBF24", idle: "#3F3722" },
+        signal: { active: "#22D3EE", idle: "#1D3944" },
+        interlock: { active: "#A78BFA", idle: "#322B4A" },
+        pneumatic: { active: "#2DD4BF", idle: "#1E3B3B" }
+      };
+
+      const lesson = JSON.parse(document.getElementById("lesson-data").textContent);
+
+      function synthesizeDriverCode(l) {
+        const comps = l.components.map(function (c) {
+          return '  { id: "' + c.id + '", code: "' + c.code + '", type: "' + c.type + '", name: "' + c.name + '", pos: [' + c.x + ', ' + c.y + '] }';
+        }).join(",\n");
+        const wires = l.wires.map(function (w) {
+          return '  { id: "' + w.id + '", from: "' + w.fromId + '", to: "' + w.toId + '", type: "' + w.wireType + '", activeSteps: [' + (w.activeInSteps || []).join(", ") + '] }';
+        }).join(",\n");
+        const steps = l.steps.map(function (s) {
+          const stLines = Object.keys(s.states || {}).map(function (cid) {
+            return '      "' + cid + '": ' + JSON.stringify(s.states[cid]);
+          }).join(",\n");
+          return '  {\n    stepIndex: ' + s.stepIndex + ',\n    title: ' + JSON.stringify(s.title) + ',\n    durationMs: ' + s.durationMs + ',\n    ladderLogic: ' + JSON.stringify(s.ladderRung || "IDLE") + ',\n    activeWires: ' + JSON.stringify(s.activeWires || []) + ',\n    componentStates: {\n' + stLines + '\n    }\n  }';
+        }).join(",\n");
+
+        return '/**\n * 代码驱动动画脚本 · ' + l.title + '\n * 技术栈: 原生 SVG + CSS Keyframes + STEP_TIMELINE 状态机\n */\n\nexport const COMPONENTS = [\n' + comps + '\n];\n\nexport const WIRING_TOPOLOGY = [\n' + wires + '\n];\n\nexport const STEP_TIMELINE = [\n' + steps + '\n];\n';
+      }
+
+      let currentStepIndex = 0;
+      let isPlaying = true;
+      let activeTab = "component";
+      let selectedComponentId = (lesson.components[0] && lesson.components[0].id) || null;
+      let playTimer = null;
+      let codeText = lesson.generatedCode || synthesizeDriverCode(lesson);
+      let codeError = null;
+      let codeNotice = false;
+
+      function esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function el(tag, attrs) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const k in attrs) {
+            if (attrs[k] !== undefined && attrs[k] !== null) {
+              node.setAttribute(k, String(attrs[k]));
+            }
+          }
+        }
+        return node;
+      }
+
+      function svgText(x, y, text, attrs) {
+        const node = el("text", Object.assign({ x: x, y: y }, attrs || {}));
+        node.textContent = text;
+        return node;
+      }
+
+      function getAnchorPoint(comp, pin) {
+        const isLarge = comp.type === "motor" || comp.type === "plc" || comp.type === "robot_arm" || comp.type === "cylinder";
+        const hw = isLarge ? 84 : comp.type === "power_3phase" ? 74 : 64;
+        const hh = isLarge ? 58 : comp.type === "lamp" ? 38 : 41;
+        if (pin === "top") return { x: comp.x, y: comp.y - hh };
+        if (pin === "bottom") return { x: comp.x, y: comp.y + hh };
+        if (pin === "left") return { x: comp.x - hw, y: comp.y };
+        if (pin === "right") return { x: comp.x + hw, y: comp.y };
+        return { x: comp.x, y: comp.y + hh };
+      }
+
+      function offsetPoint(point, pin, distance) {
+        if (pin === "top") return { x: point.x, y: point.y - distance };
+        if (pin === "bottom") return { x: point.x, y: point.y + distance };
+        if (pin === "left") return { x: point.x - distance, y: point.y };
+        return { x: point.x + distance, y: point.y };
+      }
+
+      function buildOrthogonalPath(wire, compMap) {
+        const fromComp = compMap[wire.fromId];
+        const toComp = compMap[wire.toId];
+        if (!fromComp || !toComp) return { d: "", labelPos: { x: 0, y: 0 } };
+        const start = getAnchorPoint(fromComp, wire.fromPin);
+        const end = getAnchorPoint(toComp, wire.toPin);
+        const startStub = offsetPoint(start, wire.fromPin, 14);
+        const endStub = offsetPoint(end, wire.toPin, 14);
+        const pts = [start, startStub];
+
+        if (wire.waypoints && wire.waypoints.length > 0) {
+          for (let i = 0; i < wire.waypoints.length; i++) {
+            const wp = wire.waypoints[i];
+            const prev = pts[pts.length - 1];
+            if (prev.x !== wp.x && prev.y !== wp.y) pts.push({ x: wp.x, y: prev.y });
+            pts.push(wp);
+          }
+          const last = pts[pts.length - 1];
+          if (last.x !== endStub.x && last.y !== endStub.y) pts.push({ x: endStub.x, y: last.y });
+        } else if (startStub.x !== endStub.x && startStub.y !== endStub.y) {
+          if (wire.fromPin === "left" || wire.fromPin === "right") {
+            const midX = Math.round((startStub.x + endStub.x) / 2);
+            pts.push({ x: midX, y: startStub.y }, { x: midX, y: endStub.y });
+          } else {
+            const midY = Math.round((startStub.y + endStub.y) / 2);
+            pts.push({ x: startStub.x, y: midY }, { x: endStub.x, y: midY });
+          }
+        }
+        pts.push(endStub, end);
+
+        const d = pts.map(function (pt, i) { return (i === 0 ? "M " : "L ") + pt.x + " " + pt.y; }).join(" ");
+        const midIdx = Math.floor(pts.length / 2);
+        const a = pts[Math.max(0, midIdx - 1)];
+        const b = pts[Math.min(pts.length - 1, midIdx)];
+        return { d: d, labelPos: { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) - 6 } };
+      }
+
+      function renderGlyph(comp, state) {
+        const g = el("g", { transform: "translate(0, 8)" });
+        const energized = Boolean(state.energized || state.lit);
+        const closed = Boolean(state.contactsClosed);
+        const pressed = Boolean(state.pressed);
+        const blocked = Boolean(state.interlockBlocked);
+
+        if (comp.type === "power_3phase") {
+          [[-34, "#F59E0B", "L1"], [0, "#10B981", "L2"], [34, "#EF4444", "L3"]].forEach(function (it) {
+            g.appendChild(el("circle", { cx: it[0], cy: -4, r: 7, fill: it[1] }));
+            g.appendChild(svgText(it[0], -1, it[2], { "text-anchor": "middle", "font-size": 8, "font-weight": 700, fill: "#0F172A" }));
+          });
+          g.appendChild(svgText(0, 18, "AC 380V", { "text-anchor": "middle", "font-size": 10, fill: "#94A3B8", "font-family": "monospace" }));
+        } else if (comp.type === "power_24v") {
+          g.appendChild(el("rect", { x: -40, y: -18, width: 80, height: 26, rx: 4, fill: "#1E293B", stroke: "#475569", "stroke-width": 1 }));
+          g.appendChild(el("circle", { cx: -22, cy: -5, r: 4, fill: energized ? "#10B981" : "#475569" }));
+          g.appendChild(svgText(8, -2, "+24V / 0V", { "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 20, "安全直流电源", { "text-anchor": "middle", "font-size": 9.5, fill: "#94A3B8" }));
+        } else if (comp.type === "breaker") {
+          [-20, 0, 20].forEach(function (cx) {
+            g.appendChild(el("line", { x1: cx, y1: -18, x2: cx, y2: -6, stroke: "#94A3B8", "stroke-width": 2 }));
+            g.appendChild(el("line", { x1: cx, y1: 12, x2: closed ? cx : cx - 10, y2: closed ? -6 : -4, stroke: closed ? "#34D399" : "#F87171", "stroke-width": 2.5, "stroke-linecap": "round" }));
+          });
+          g.appendChild(el("line", { x1: -25, y1: 4, x2: 25, y2: 4, stroke: "#64748B", "stroke-width": 1.2, "stroke-dasharray": "3 2" }));
+          g.appendChild(svgText(0, 26, closed ? "● 已合闸导通" : "○ 已分断", { "text-anchor": "middle", "font-size": 9.5, fill: closed ? "#34D399" : "#F87171" }));
+        } else if (comp.type === "button_no" || comp.type === "button_nc" || comp.type === "e_stop") {
+          const isNC = comp.type === "button_nc" || comp.type === "e_stop";
+          const btnFill = comp.color === "green" ? "#10B981" : (comp.color === "red" || comp.type === "e_stop") ? "#EF4444" : "#38BDF8";
+          const contactClosed = state.contactsClosed !== undefined ? state.contactsClosed : (isNC ? !pressed : pressed);
+          const capOffset = pressed ? 5 : 0;
+          g.appendChild(el("rect", { x: -22, y: -22 + capOffset, width: 44, height: 12, rx: 3, fill: btnFill, stroke: "#F8FAFC", "stroke-width": pressed ? 1.5 : 0.7 }));
+          g.appendChild(el("line", { x1: 0, y1: -10 + capOffset, x2: 0, y2: 3, stroke: "#CBD5E1", "stroke-width": 2 }));
+          g.appendChild(el("circle", { cx: -20, cy: 8, r: 3, fill: "#94A3B8" }));
+          g.appendChild(el("circle", { cx: 20, cy: 8, r: 3, fill: "#94A3B8" }));
+          g.appendChild(el("line", { x1: -18, y1: contactClosed ? 8 : 1, x2: 18, y2: contactClosed ? 8 : -3, stroke: contactClosed ? "#34D399" : "#94A3B8", "stroke-width": 2.5, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 26, pressed ? "▼ 已按下" : contactClosed ? "● 常闭导通" : "○ 常开断开", { "text-anchor": "middle", "font-size": 9.5, fill: contactClosed ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "relay" || comp.type === "contactor") {
+          const active = closed || energized;
+          g.appendChild(el("rect", { x: -44, y: -15, width: 32, height: 24, rx: 3, fill: energized ? "#D97706" : "#1E293B", stroke: energized ? "#FBBF24" : "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-28, 0, "线圈", { "text-anchor": "middle", "font-size": 8.5, "font-weight": 600, fill: "#F8FAFC" }));
+          g.appendChild(el("line", { x1: -10, y1: -3, x2: 8, y2: -3, stroke: energized ? "#FBBF24" : "#475569", "stroke-width": 1.5, "stroke-dasharray": "3 2" }));
+          [-9, 5].forEach(function (cy) {
+            g.appendChild(el("circle", { cx: 12, cy: cy, r: 2.5, fill: "#94A3B8" }));
+            g.appendChild(el("circle", { cx: 42, cy: cy, r: 2.5, fill: "#94A3B8" }));
+            g.appendChild(el("line", { x1: 14, y1: active ? cy : cy - 6, x2: 40, y2: cy, stroke: active ? "#34D399" : "#94A3B8", "stroke-width": 2.2, "stroke-linecap": "round" }));
+          });
+          g.appendChild(svgText(0, 25, blocked ? "▲ 互锁锁定" : energized ? "● 通电吸合" : "○ 释放断开", { "text-anchor": "middle", "font-size": 9.5, fill: blocked ? "#F87171" : energized ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "timer") {
+          const max = state.timerMax || 5;
+          const sec = state.timerSeconds !== undefined ? state.timerSeconds : max;
+          const pct = Math.max(0, Math.min(1, 1 - sec / Math.max(0.1, max)));
+          const r = 14, circ = 2 * Math.PI * r;
+          g.appendChild(el("circle", { cx: -16, cy: -3, r: r, fill: "#1E293B", stroke: "#475569", "stroke-width": 2.5 }));
+          g.appendChild(el("circle", { cx: -16, cy: -3, r: r, fill: "none", stroke: energized ? "#38BDF8" : "#64748B", "stroke-width": 2.5, "stroke-dasharray": circ, "stroke-dashoffset": circ * (1 - pct), transform: "rotate(-90 -16 -3)" }));
+          g.appendChild(svgText(24, 1, sec.toFixed(1) + "s", { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: energized ? "#38BDF8" : "#CBD5E1", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 25, energized ? (sec <= 0.05 ? "● 延时已到" : "◐ 倒计时中") : "○ 定时待机", { "text-anchor": "middle", "font-size": 9.5, fill: energized ? "#38BDF8" : "#94A3B8" }));
+        } else if (comp.type === "motor") {
+          const mode = state.motorMode || "stopped";
+          const isRunning = mode !== "stopped";
+          const isDelta = mode === "delta" || mode === "running";
+          const rpm = state.rpm !== undefined ? state.rpm : (isDelta ? 1450 : mode === "star" ? 920 : 0);
+          const currentPct = state.currentPct !== undefined ? state.currentPct : (mode === "star" ? 33 : isDelta ? 100 : 0);
+          g.appendChild(el("circle", { cx: -36, cy: -2, r: 26, fill: "#0B1322", stroke: isDelta ? "#10B981" : mode === "star" ? "#F59E0B" : "#475569", "stroke-width": 2.5 }));
+          const rotor = el("g", { class: isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "" });
+          rotor.appendChild(el("line", { x1: -52, y1: -2, x2: -20, y2: -2, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
+          rotor.appendChild(el("line", { x1: -36, y1: -18, x2: -36, y2: 14, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
+          rotor.appendChild(el("circle", { cx: -36, cy: -2, r: 5, fill: "#0F172A", stroke: "#CBD5E1", "stroke-width": 1.5 }));
+          g.appendChild(rotor);
+          const wg = el("g", { transform: "translate(30, -8)" });
+          if (mode === "star") {
+            wg.appendChild(el("line", { x1: 0, y1: -14, x2: 0, y2: 0, stroke: "#FBBF24", "stroke-width": 2 }));
+            wg.appendChild(el("line", { x1: 0, y1: 0, x2: -12, y2: 10, stroke: "#FBBF24", "stroke-width": 2 }));
+            wg.appendChild(el("line", { x1: 0, y1: 0, x2: 12, y2: 10, stroke: "#FBBF24", "stroke-width": 2 }));
+            wg.appendChild(el("circle", { cx: 0, cy: 0, r: 3, fill: "#FBBF24" }));
+            wg.appendChild(svgText(0, 24, "Y 星形 (220V)", { "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "#FBBF24" }));
+          } else if (mode === "delta") {
+            wg.appendChild(el("polygon", { points: "0,-13 -13,9 13,9", fill: "none", stroke: "#34D399", "stroke-width": 2, "stroke-linejoin": "round" }));
+            wg.appendChild(svgText(0, 24, "Δ 三角 (380V)", { "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "#34D399" }));
+          } else {
+            wg.appendChild(svgText(0, 2, "M 3~", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#94A3B8", "font-family": "monospace" }));
+            wg.appendChild(svgText(0, 24, isRunning ? "运转中" : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
+          }
+          g.appendChild(wg);
+          g.appendChild(svgText(0, 38, rpm + " RPM · 电流 " + currentPct + "%", { "text-anchor": "middle", "font-size": 9.5, fill: "#CBD5E1", "font-family": "monospace" }));
+        } else if (comp.type === "lamp") {
+          const isLit = Boolean(state.lit || state.energized);
+          const pal = comp.color === "red"
+            ? { on: "#EF4444", glow: "rgba(239,68,68,0.45)", off: "#450A0A", text: "#FCA5A5" }
+            : comp.color === "amber"
+            ? { on: "#F59E0B", glow: "rgba(245,158,11,0.45)", off: "#451A03", text: "#FCD34D" }
+            : { on: "#10B981", glow: "rgba(16,185,129,0.45)", off: "#064E3B", text: "#6EE7B7" };
+          if (isLit) g.appendChild(el("circle", { cx: 0, cy: -4, r: 22, fill: pal.glow }));
+          g.appendChild(el("circle", { cx: 0, cy: -4, r: 14, fill: isLit ? pal.on : pal.off, stroke: isLit ? "#FFFFFF" : "#475569", "stroke-width": isLit ? 2 : 1.5 }));
+          g.appendChild(el("line", { x1: -9, y1: -13, x2: 9, y2: 5, stroke: isLit ? "rgba(255,255,255,0.65)" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 9, y1: -13, x2: -9, y2: 5, stroke: isLit ? "rgba(255,255,255,0.65)" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(0, 24, isLit ? "● " + (state.badgeText || "亮起") : "○ 熄灭", { "text-anchor": "middle", "font-size": 9.5, fill: isLit ? pal.text : "#94A3B8" }));
+        } else if (comp.type === "plc") {
+          const inputs = state.activeInputs || [];
+          const outputs = state.activeOutputs || [];
+          g.appendChild(el("rect", { x: -66, y: -22, width: 132, height: 46, rx: 4, fill: "#1E293B", stroke: "#475569", "stroke-width": 1.2 }));
+          g.appendChild(svgText(-56, -8, "DI:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
+          ["X0", "X1", "X2", "X3"].forEach(function (pin, idx) {
+            const act = inputs.indexOf(pin) !== -1;
+            const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", -11)" });
+            pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#0EA5E9" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
+            pg.appendChild(svgText(8, 8, pin, { "text-anchor": "middle", "font-size": 7, fill: act ? "#FFFFFF" : "#94A3B8", "font-family": "monospace" }));
+            g.appendChild(pg);
+          });
+          g.appendChild(svgText(-56, 13, "DO:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
+          ["Y0", "Y1", "Y2", "Y3"].forEach(function (pin, idx) {
+            const act = outputs.indexOf(pin) !== -1;
+            const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", 5)" });
+            pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#10B981" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
+            pg.appendChild(svgText(8, 8, pin, { "text-anchor": "middle", "font-size": 7, fill: act ? "#FFFFFF" : "#94A3B8", "font-family": "monospace" }));
+            g.appendChild(pg);
+          });
+          g.appendChild(svgText(0, 38, state.badgeText || "PLC 逻辑扫描与 I/O 映射", { "text-anchor": "middle", "font-size": 9.5, fill: "#94A3B8" }));
+        } else if (comp.type === "sensor") {
+          const detected = Boolean(state.detected || energized);
+          g.appendChild(el("rect", { x: -32, y: -14, width: 44, height: 22, rx: 3, fill: "#1E293B", stroke: detected ? "#38BDF8" : "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(el("circle", { cx: -10, cy: -3, r: 4, fill: detected ? "#F59E0B" : "#475569" }));
+          g.appendChild(el("path", { d: "M 18 -10 Q 26 -3 18 4", fill: "none", stroke: detected ? "#38BDF8" : "#475569", "stroke-width": 2, "stroke-linecap": "round" }));
+          g.appendChild(el("path", { d: "M 25 -14 Q 35 -3 25 8", fill: "none", stroke: detected ? "#38BDF8" : "#334155", "stroke-width": 2, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 24, state.badgeText || (detected ? "● 感应触发 ON" : "○ 未检测到工件"), { "text-anchor": "middle", "font-size": 9.5, fill: detected ? "#38BDF8" : "#94A3B8" }));
+        } else if (comp.type === "solenoid") {
+          g.appendChild(el("rect", { x: -36, y: -15, width: 24, height: 24, rx: 2, fill: energized ? "#0284C7" : "#1E293B", stroke: energized ? "#38BDF8" : "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -12, y: -15, width: 48, height: 24, rx: 2, fill: "#1E293B", stroke: "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 12, y1: -15, x2: 12, y2: 9, stroke: "#64748B", "stroke-width": 1.2 }));
+          g.appendChild(el("line", { x1: energized ? -4 : 20, y1: -3, x2: energized ? 6 : 30, y2: -3, stroke: energized ? "#38BDF8" : "#94A3B8", "stroke-width": 2 }));
+          g.appendChild(svgText(0, 25, energized ? "● 电磁阀换向供气" : "○ 复位闭气", { "text-anchor": "middle", "font-size": 9.5, fill: energized ? "#38BDF8" : "#94A3B8" }));
+        } else if (comp.type === "cylinder") {
+          const ext = Boolean(state.extended || energized);
+          const shift = ext ? 26 : 0;
+          g.appendChild(el("rect", { x: -58, y: -16, width: 72, height: 30, rx: 3, fill: "#1E293B", stroke: "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -48 + shift, y: -13, width: 10, height: 24, rx: 1, fill: ext ? "#38BDF8" : "#94A3B8" }));
+          g.appendChild(el("rect", { x: -38 + shift, y: -4, width: 66, height: 7, rx: 2, fill: ext ? "#7DD3FC" : "#CBD5E1" }));
+          g.appendChild(svgText(0, 34, ext ? "▶ 气缸伸出到位" : "◀ 气缸缩回原点", { "text-anchor": "middle", "font-size": 9.5, fill: ext ? "#38BDF8" : "#94A3B8" }));
+        } else if (comp.type === "robot_arm") {
+          const angle = state.armAngle !== undefined ? state.armAngle : (energized ? -32 : 8);
+          g.appendChild(el("rect", { x: -52, y: 14, width: 34, height: 10, rx: 2, fill: "#475569" }));
+          const armBase = el("g", { transform: "translate(-35, 14)" });
+          const armRot = el("g", { transform: "rotate(" + angle + ")" });
+          armRot.appendChild(el("line", { x1: 0, y1: 0, x2: 34, y2: -28, stroke: "#38BDF8", "stroke-width": 6, "stroke-linecap": "round" }));
+          armRot.appendChild(el("circle", { cx: 0, cy: 0, r: 5, fill: "#F59E0B" }));
+          const fore = el("g", { transform: "translate(34, -28)" });
+          fore.appendChild(el("line", { x1: 0, y1: 0, x2: 36, y2: 10, stroke: "#CBD5E1", "stroke-width": 4.5, "stroke-linecap": "round" }));
+          fore.appendChild(el("circle", { cx: 0, cy: 0, r: 4, fill: "#F59E0B" }));
+          fore.appendChild(el("path", { d: "M 36 10 L 44 4 M 36 10 L 44 16", stroke: energized ? "#10B981" : "#94A3B8", "stroke-width": 2.5, "stroke-linecap": "round" }));
+          armRot.appendChild(fore);
+          armBase.appendChild(armRot);
+          g.appendChild(armBase);
+          g.appendChild(svgText(18, 36, state.badgeText || (energized ? "● 执行抓取动作" : "○ 原点待命"), { "text-anchor": "middle", "font-size": 9.5, fill: energized ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "terminal") {
+          const active = closed || energized;
+          g.appendChild(el("rect", { x: -40, y: -14, width: 80, height: 28, rx: 3, fill: "#1E293B", stroke: active ? "#34D399" : "#64748B", "stroke-width": 1.5 }));
+          [-24, 24].forEach(function (cx) {
+            g.appendChild(el("circle", { cx: cx, cy: -5, r: 5.5, fill: active ? "#065F46" : "#0F172A", stroke: active ? "#34D399" : "#64748B", "stroke-width": 1.5 }));
+            g.appendChild(el("line", { x1: cx - 2, y1: -7, x2: cx + 2, y2: -3, stroke: "#94A3B8", "stroke-width": 1.2 }));
+          });
+          g.appendChild(el("line", { x1: -24, y1: 9, x2: 24, y2: 9, stroke: active ? "#34D399" : "#475569", "stroke-width": 2, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 26, state.badgeText || (active ? "● 0V 端子导通" : "○ 端子未接线"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else {
+          const active = closed || energized;
+          g.appendChild(el("circle", { cx: -26, cy: 0, r: 4, fill: active ? "#34D399" : "#64748B" }));
+          g.appendChild(el("circle", { cx: 26, cy: 0, r: 4, fill: active ? "#34D399" : "#64748B" }));
+          g.appendChild(el("line", { x1: -22, y1: active ? 0 : -8, x2: 22, y2: 0, stroke: active ? "#34D399" : "#94A3B8", "stroke-width": 2.5, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 22, state.badgeText || (active ? "● 导通" : "○ 断开"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        }
+        return g;
+      }
+
+      function renderStage() {
+        const svg = document.getElementById("schematic-svg");
+        svg.innerHTML = "";
+        const defs = el("defs");
+        const pat = el("pattern", { id: "draftGrid", width: 25, height: 25, patternUnits: "userSpaceOnUse" });
+        pat.appendChild(el("path", { d: "M 25 0 L 0 0 0 25", fill: "none", stroke: "#1E293B", "stroke-width": 0.6 }));
+        defs.appendChild(pat);
+        svg.appendChild(defs);
+
+        svg.appendChild(el("rect", { width: 1000, height: 580, fill: "#0F172A" }));
+        svg.appendChild(el("rect", { width: 1000, height: 580, fill: "url(#draftGrid)" }));
+
+        (lesson.zones || []).forEach(function (zone) {
+          svg.appendChild(el("rect", {
+            x: zone.x, y: zone.y, width: zone.width, height: zone.height, rx: 10,
+            fill: "rgba(30, 41, 59, 0.28)", stroke: "#1E293B", "stroke-width": 1.2, "stroke-dasharray": "6 4"
+          }));
+          svg.appendChild(svgText(zone.x + 14, zone.y + 20, zone.label, { "font-size": 11, "font-weight": 600, fill: "#94A3B8" }));
+        });
+
+        const step = lesson.steps[currentStepIndex] || lesson.steps[0];
+        const compMap = {};
+        lesson.components.forEach(function (c) { compMap[c.id] = c; });
+        const activeWireSet = new Set((step && step.activeWires) || []);
+
+        lesson.wires.forEach(function (wire) {
+          const route = buildOrthogonalPath(wire, compMap);
+          if (!route.d) return;
+          const isActive = activeWireSet.has(wire.id);
+          const pal = WIRE_COLORS[wire.wireType] || WIRE_COLORS.signal;
+          svg.appendChild(el("path", {
+            d: route.d, fill: "none", stroke: isActive ? pal.active : pal.idle,
+            "stroke-width": isActive ? 3.2 : 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+            opacity: isActive ? 0.95 : 0.7
+          }));
+          if (isActive) {
+            svg.appendChild(el("path", {
+              d: route.d, fill: "none", stroke: "#FFFFFF", "stroke-width": 2,
+              "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.85,
+              class: wire.flowDirection === "reverse" ? "animate-wire-flow-reverse" : "animate-wire-flow"
+            }));
+          }
+          if (wire.label) {
+            const labelPos = wire.labelAt || route.labelPos;
+            const lg = el("g", { transform: "translate(" + labelPos.x + ", " + labelPos.y + ")" });
+            const w = wire.label.length * 8.4 + 12;
+            lg.appendChild(el("rect", { x: -w / 2, y: -9, width: w, height: 15, rx: 3, fill: "rgba(15, 23, 42, 0.88)", stroke: isActive ? pal.active : "#334155", "stroke-width": 0.7 }));
+            lg.appendChild(svgText(0, 1.5, wire.label, { "text-anchor": "middle", "font-size": 8.5, fill: isActive ? "#F8FAFC" : "#94A3B8" }));
+            svg.appendChild(lg);
+          }
+        });
+
+        lesson.components.forEach(function (comp) {
+          const st = (step && step.states && step.states[comp.id]) || {};
+          const isSelected = selectedComponentId === comp.id;
+          const isHighlighted = step && step.callout && step.callout.targetId === comp.id;
+          const isLarge = comp.type === "motor" || comp.type === "plc" || comp.type === "robot_arm" || comp.type === "cylinder";
+          const w = isLarge ? 168 : comp.type === "power_3phase" ? 148 : 128;
+          const h = isLarge ? 116 : comp.type === "lamp" ? 76 : 82;
+          const energized = Boolean(st.energized || st.lit);
+          const blocked = Boolean(st.interlockBlocked);
+          const borderColor = isSelected ? "#38BDF8" : isHighlighted ? "#F59E0B" : energized ? "#10B981" : blocked ? "#EF4444" : "#334155";
+          const bgFill = energized ? "#0F2438" : "#131C2E";
+
+          const cg = el("g", { transform: "translate(" + comp.x + ", " + comp.y + ")", style: "cursor:pointer;" });
+          if (isSelected || isHighlighted) {
+            cg.appendChild(el("rect", { x: -w / 2 - 4, y: -h / 2 - 4, width: w + 8, height: h + 8, rx: 10, fill: "none", stroke: isSelected ? "rgba(56,189,248,0.45)" : "rgba(245,158,11,0.45)", "stroke-width": 2 }));
+          }
+          cg.appendChild(el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 7, fill: bgFill, stroke: borderColor, "stroke-width": isSelected || isHighlighted ? 2 : 1.3 }));
+          cg.appendChild(svgText(-w / 2 + 8, -h / 2 + 15, comp.code, { "font-size": 10.5, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          cg.appendChild(svgText(w / 2 - 8, -h / 2 + 15, comp.name.length > 9 ? comp.name.slice(0, 9) + "…" : comp.name, { "text-anchor": "end", "font-size": 9.5, "font-weight": 500, fill: "#E2E8F0" }));
+          cg.appendChild(el("line", { x1: -w / 2 + 6, y1: -h / 2 + 21, x2: w / 2 - 6, y2: -h / 2 + 21, stroke: "#1E293B", "stroke-width": 1 }));
+          cg.appendChild(renderGlyph(comp, st));
+
+          cg.addEventListener("click", function () {
+            selectedComponentId = comp.id;
+            activeTab = "component";
+            renderAll();
+          });
+          svg.appendChild(cg);
+        });
+
+        const calloutEl = document.getElementById("stage-callout");
+        if (step) {
+          const msg = (step.callout && step.callout.text) || step.title;
+          calloutEl.innerHTML = '<span style="font-family:var(--font-mono);color:#fbbf24;font-weight:600;">第 ' + (currentStepIndex + 1) + ' 步</span> <span style="color:#475569;margin:0 6px;">|</span> ' + esc(msg);
+        }
+      }
+
+      function renderSidebar() {
+        const step = lesson.steps[currentStepIndex] || lesson.steps[0];
+        const card = document.getElementById("step-narration-card");
+        if (step) {
+          const pills = lesson.steps.map(function (st, idx) {
+            return '<button type="button" class="step-pill ' + (idx === currentStepIndex ? 'active' : '') + '" data-step="' + idx + '" title="' + esc(st.title) + '">' + String(idx + 1).padStart(2, "0") + '</button>';
+          }).join("");
+
+          card.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<span class="step-kicker">步骤 ' + String(currentStepIndex + 1).padStart(2, "0") + ' / ' + String(lesson.steps.length).padStart(2, "0") + '</span>' +
+              '<span style="font-family:var(--font-mono);font-size:12px;color:#64748b;">' + (step.durationMs / 1000).toFixed(1) + 's</span>' +
+            '</div>' +
+            '<h2 class="step-title">' + esc(step.title) + '</h2>' +
+            '<p class="sub-text">' + esc(step.laymanSummary) + '</p>' +
+            (step.ladderRung ? '<div class="ladder">' + esc(step.ladderRung) + '</div>' : '') +
+            '<div class="step-pills">' + pills + '</div>';
+
+          card.querySelectorAll("[data-step]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              isPlaying = false;
+              currentStepIndex = Number(btn.getAttribute("data-step"));
+              restartAutoPlay();
+              renderAll();
+            });
+          });
+        }
+
+        const tabEl = document.getElementById("tab-content");
+        if (activeTab === "component") {
+          const comp = lesson.components.find(function (c) { return c.id === selectedComponentId; }) || lesson.components[0];
+          const st = (step && step.states && comp && step.states[comp.id]) || {};
+          const statusLabel = st.interlockBlocked ? "▲ 互锁锁定" : (st.energized || st.lit || st.contactsClosed || st.extended || st.detected) ? ("● " + (st.badgeText || "通电动作")) : ("○ " + (st.badgeText || "待机断开"));
+          const statusColor = st.interlockBlocked ? "#b91c1c" : (st.energized || st.lit || st.contactsClosed || st.extended || st.detected) ? "#047857" : "#475569";
+
+          tabEl.innerHTML = comp ? (
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">' +
+              '<div><div style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:#0369a1;">' + esc(comp.code) + '</div><div style="font-size:15px;font-weight:600;">' + esc(comp.name) + '</div></div>' +
+              '<div style="font-size:12px;font-weight:600;color:' + statusColor + ';">' + esc(statusLabel) + '</div>' +
+            '</div>' +
+            '<p class="sub-text" style="margin-bottom:10px;">' + esc(comp.laymanRole) + '</p>' +
+            '<div style="padding-top:8px;border-top:1px solid #f1f5f9;font-family:var(--font-mono);font-size:12px;color:#64748b;">' + esc(comp.techSpec) + '</div>' +
+            '<p style="font-size:11px;color:#94a3b8;margin:10px 0 0;">点击左侧画布中任意元件即可切换查看</p>'
+          ) : '';
+        } else if (activeTab === "plc") {
+          let html = "";
+          if (lesson.plcMapping && lesson.plcMapping.length > 0) {
+            const rows = lesson.plcMapping.map(function (r) {
+              return '<tr><td style="font-family:var(--font-mono);font-weight:600;color:#0369a1;white-space:nowrap;">' + esc(r.io) + '</td><td style="font-weight:500;">' + esc(r.device) + '</td><td style="color:#475569;">' + esc(r.role) + '</td></tr>';
+            }).join("");
+            html += '<table style="margin-bottom:12px;"><thead><tr><th>端口</th><th>元件</th><th>作用</th></tr></thead><tbody>' + rows + '</tbody></table>';
+          }
+          if (lesson.wiringTips && lesson.wiringTips.length > 0) {
+            html += lesson.wiringTips.map(function (t) {
+              return '<div style="font-size:12px;color:#475569;margin-bottom:6px;"><strong style="color:#0f172a;">' + esc(t.title) + '：</strong>' + esc(t.detail) + '</div>';
+            }).join("");
+          }
+          tabEl.innerHTML = html || '<p class="sub-text">暂无额外 PLC 端口映射。</p>';
+        } else {
+          tabEl.innerHTML =
+            '<p style="font-size:11px;color:#94a3b8;margin:0 0 6px;">只编译 STEP_TIMELINE；COMPONENTS 与 WIRING_TOPOLOGY 仅作参考，修改不会更新画布。</p>' +
+            '<textarea id="offline-code-editor" class="code-editor" spellcheck="false"></textarea>' +
+            (codeError ? '<div class="error-msg">' + esc(codeError) + '</div>' : '') +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">' +
+              '<span class="ok-msg">' + (codeNotice ? '已按新代码驱动画布' : '') + '</span>' +
+              '<button type="button" id="btn-apply-code" class="btn btn-dark">编译 STEP_TIMELINE</button>' +
+            '</div>';
+
+          const editor = document.getElementById("offline-code-editor");
+          editor.value = codeText;
+          editor.addEventListener("input", function () { codeText = editor.value; codeError = null; });
+          document.getElementById("btn-apply-code").addEventListener("click", function () {
+            try {
+              const marker = "export const STEP_TIMELINE = ";
+              const sIdx = codeText.indexOf(marker);
+              if (sIdx === -1) throw new Error("未找到 export const STEP_TIMELINE 数组定义。");
+              const aStart = codeText.indexOf("[", sIdx);
+              if (aStart === -1) throw new Error("缺少 STEP_TIMELINE 起始 [。");
+              let depth = 0, inStr = null, escFlag = false, aEnd = -1;
+              for (let i = aStart; i < codeText.length; i++) {
+                const ch = codeText[i];
+                if (inStr) {
+                  if (escFlag) escFlag = false;
+                  else if (ch === "\\") escFlag = true;
+                  else if (ch === inStr) inStr = null;
+                  continue;
+                }
+                if (ch === "/" && codeText[i + 1] === "/") {
+                  const nl = codeText.indexOf("\n", i);
+                  if (nl === -1) break;
+                  i = nl;
+                  continue;
+                }
+                if (ch === '"' || ch === "'" || ch === "`") { inStr = ch; continue; }
+                if (ch === "[") depth++;
+                if (ch === "]") { depth--; if (depth === 0) { aEnd = i; break; } }
+              }
+              if (aEnd === -1) throw new Error("STEP_TIMELINE 括号未闭合。");
+              const cleaned = codeText.slice(aStart, aEnd + 1).replace(/^\s*\/\/.*$/gm, "");
+              const parsed = new Function('"use strict"; return (' + cleaned + ');')();
+              if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("STEP_TIMELINE 必须是非空数组。");
+              lesson.steps = parsed.map(function (item, idx) {
+                const base = lesson.steps[idx] || lesson.steps[0];
+                return Object.assign({}, base, {
+                  stepIndex: idx,
+                  title: typeof item.title === "string" && item.title.trim() ? item.title : base.title,
+                  durationMs: typeof item.durationMs === "number" && isFinite(item.durationMs) ? Math.max(500, Math.min(20000, item.durationMs)) : base.durationMs,
+                  ladderRung: typeof item.ladderLogic === "string" ? item.ladderLogic : base.ladderRung,
+                  activeWires: Array.isArray(item.activeWires) ? item.activeWires : base.activeWires,
+                  states: item.componentStates && typeof item.componentStates === "object" ? item.componentStates : base.states
+                });
+              });
+              currentStepIndex = 0;
+              isPlaying = true;
+              codeError = null;
+              codeNotice = true;
+              restartAutoPlay();
+              renderAll();
+              setTimeout(function () { codeNotice = false; renderSidebar(); }, 2200);
+            } catch (e) {
+              codeError = e && e.message ? e.message : "代码解析失败";
+              renderSidebar();
+            }
+          });
+        }
+      }
+
+      function renderControls() {
+        document.getElementById("step-counter").textContent = (currentStepIndex + 1) + " / " + lesson.steps.length;
+        document.getElementById("btn-play").textContent = isPlaying ? "暂停" : "播放";
+        document.querySelectorAll("[data-tab]").forEach(function (t) {
+          t.className = "seg-btn " + (t.getAttribute("data-tab") === activeTab ? "active" : "");
+        });
+      }
+
+      function renderAll() {
+        renderControls();
+        renderStage();
+        renderSidebar();
+      }
+
+      function restartAutoPlay() {
+        if (playTimer) clearTimeout(playTimer);
+        if (!isPlaying) return;
+        const st = lesson.steps[currentStepIndex] || lesson.steps[0];
+        playTimer = setTimeout(function () {
+          currentStepIndex = currentStepIndex >= lesson.steps.length - 1 ? 0 : currentStepIndex + 1;
+          renderAll();
+          restartAutoPlay();
+        }, (st && st.durationMs) || 3200);
+      }
+
+      document.title = lesson.title + " · 知识点动画讲解";
+      document.getElementById("topbar-meta").textContent = lesson.title + " · 离线独立版";
+      const plcTab = document.getElementById("tab-plc");
+      if (plcTab) plcTab.textContent = lesson.plcTabLabel || "PLC 接线";
+      document.getElementById("lesson-title").textContent = lesson.title;
+      document.getElementById("lesson-subtitle").innerHTML = "<strong>专业释义：</strong>" + esc(lesson.subtitle);
+      document.getElementById("lesson-analogy").innerHTML = "<strong>通俗比喻：</strong>" + esc(lesson.laymanAnalogy);
+
+      document.getElementById("btn-prev").addEventListener("click", function () {
+        isPlaying = false;
+        currentStepIndex = currentStepIndex <= 0 ? lesson.steps.length - 1 : currentStepIndex - 1;
+        restartAutoPlay();
+        renderAll();
+      });
+      document.getElementById("btn-next").addEventListener("click", function () {
+        isPlaying = false;
+        currentStepIndex = currentStepIndex >= lesson.steps.length - 1 ? 0 : currentStepIndex + 1;
+        restartAutoPlay();
+        renderAll();
+      });
+      document.getElementById("btn-play").addEventListener("click", function () {
+        isPlaying = !isPlaying;
+        restartAutoPlay();
+        renderAll();
+      });
+      document.getElementById("btn-reset").addEventListener("click", function () {
+        currentStepIndex = 0;
+        isPlaying = true;
+        restartAutoPlay();
+        renderAll();
+      });
+      document.querySelectorAll("[data-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeTab = btn.getAttribute("data-tab");
+          renderAll();
+        });
+      });
+
+      renderAll();
+      restartAutoPlay();
+    })();
+  </script>
+</body>
+</html>

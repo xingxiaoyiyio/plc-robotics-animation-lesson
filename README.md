@@ -1,0 +1,79 @@
+# 工控智绘 · PLC 与机器人动画讲解
+
+把一个 PLC、电气控制或机器人工作站知识点，生成为**双击即可离线打开**的单文件 HTML 动画讲解页面：专业释义、通俗比喻、SVG 接线动画、分步时序，以及可编辑的 `STEP_TIMELINE` 驱动代码。内置 17 种常用元件图元和一套统一模板，只需写一份 JSON。
+
+## 演示
+
+三份示例都是单文件 HTML，下载后双击即可离线播放。动图是页面里的分步动画。GitHub 上直接点开 `.html` 只会显示源码，请用页面右上角的下载按钮保存到本地再打开。
+
+### 三相异步电机星三角降压启动
+
+![星三角降压启动](docs/images/star-delta.gif)
+
+[下载示例](docs/demo/star-delta.html)
+
+### 伺服三环控制
+
+![伺服三环控制](docs/images/servo-three-loop.gif)
+
+[下载示例](docs/demo/servo-three-loop.html)
+
+### 单电控电磁阀与气缸
+
+![单电控电磁阀与气缸](docs/images/cylinder-plc.gif)
+
+[下载示例](docs/demo/cylinder-plc.html)
+
+## 目录
+
+```
+.
+├── SKILL.md                      # 使用说明（适用场景、数据规范、验收标准）
+├── assets/
+│   ├── lesson_template.html      # 单文件渲染模板（含一份完整样例）
+│   └── sample_lesson.json        # 样例数据，可作为写 spec 的起点
+├── scripts/
+│   ├── build_lesson.py           # spec.json -> 单文件 HTML
+│   └── check_lesson.py           # 校验数据与离线可用性
+├── docs/
+│   ├── demo/                     # 三份可直接打开的示例
+│   └── images/                   # README 用的动图与截图
+└── evals/evals.json              # 回归测试用的提示词
+```
+
+## 快速开始
+
+```bash
+# 1. 写 spec（可复制 assets/sample_lesson.json 修改）
+# 2. 生成
+python3 scripts/build_lesson.py my_spec.json output/lesson.html
+
+# 3. 单独校验
+python3 scripts/check_lesson.py output/lesson.html
+```
+
+`build_lesson.py` 会复制模板、替换 `lesson-data`、补全 `stepIndex` 与 `activeInSteps`、替换页面标题，并在写盘后重新校验。校验不通过时返回非零退出码，适合直接接进自动化流程。
+
+## 校验覆盖
+
+- JSON 可解析、必填字段齐全、元件与导线 id 唯一
+- 元件包围盒不越出 1000×580、互不重叠；尺寸按类型自动计算
+- 导线两端元件存在、锚点与导线类型合法
+- 步骤数 3–6、每步 `activeWires` 与 `states` 引用真实存在
+- 专业释义 / 通俗比喻 / 步骤解说字数符合规范
+- PLC 图元只支持 X0–X3 / Y0–Y3，超出会报错
+- 页面无外链、无 CDN、标题占位符已替换
+
+## 图元说明
+
+图元按常见电气符号简化绘制，仅用于教学示意，不替代 GB/T 4728 / IEC 60617 标准图集。“17 种”是本项目自定义的元件清单，不是标准分类。
+
+## 已知边界
+
+- “驱动代码”页只有 `STEP_TIMELINE` 会驱动画布，`COMPONENTS` 与 `WIRING_TOPOLOGY` 为只读参考。
+- 一份讲解只讲一个知识点。
+- 没有 3D 与真实 PLC 仿真，动画是原理示意。
+
+## License
+
+MIT
