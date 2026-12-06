@@ -18,10 +18,13 @@ COMPONENT_TYPES = {
     "power_3phase", "power_24v", "breaker", "button_no", "button_nc", "e_stop",
     "relay", "contactor", "timer", "motor", "lamp", "plc", "sensor",
     "solenoid", "cylinder", "robot_arm", "terminal",
+    "vfd", "servo_drive", "encoder", "thermal_relay", "safety_relay",
+    "hmi", "conveyor", "analog_sensor", "control_block",
 }
 WIRE_TYPES = {
     "l1", "l2", "l3", "power_24v", "power_0v",
     "control", "signal", "interlock", "pneumatic",
+    "analog", "fieldbus", "safety", "hydraulic",
 }
 PINS = {"top", "bottom", "left", "right"}
 LAMP_COLORS = {"green", "red", "amber"}
@@ -192,6 +195,15 @@ def validate(data, html_text=None):
         if ctype not in COMPONENT_TYPES:
             err(f"元件 {cid} 的 type 不支持：{ctype}")
             continue
+        if ctype == "plc":
+            for key in ("diLabels", "doLabels"):
+                labels = comp.get(key)
+                if labels is None:
+                    continue
+                if not isinstance(labels, list) or len(labels) != 4:
+                    err(f"PLC 元件 {cid} 的 {key} 必须是 4 个标签的数组")
+                elif len(set(map(str, labels))) != 4:
+                    err(f"PLC 元件 {cid} 的 {key} 有重复标签")
         for field in ("code", "name", "laymanRole", "techSpec"):
             if not comp.get(field):
                 warn(f"元件 {cid} 缺少 {field}，页面会显示空白")
@@ -313,14 +325,16 @@ def validate(data, html_text=None):
                 err(f"第 {i + 1} 步 {cid} 的 state 不是对象")
                 continue
             if ids[cid].get("type") == "plc":
+                di_labels = ids[cid].get("diLabels") or [f"X{k}" for k in range(4)]
+                do_labels = ids[cid].get("doLabels") or [f"Y{k}" for k in range(4)]
                 for key, allowed in (
-                    ("activeInputs", {f"X{k}" for k in range(4)}),
-                    ("activeOutputs", {f"Y{k}" for k in range(4)}),
+                    ("activeInputs", set(map(str, di_labels))),
+                    ("activeOutputs", set(map(str, do_labels))),
                 ):
                     for point in state.get(key) or []:
                         if point not in allowed:
                             plc_io_problem = True
-                            err(f"第 {i + 1} 步 PLC 的 {key} 含 {point}，图元只显示 X0–X3 / Y0–Y3")
+                            err(f"第 {i + 1} 步 PLC 的 {key} 含 {point}，不在该 PLC 的引脚标签 {sorted(allowed)} 里")
         if step.get("callout"):
             target = step["callout"].get("targetId")
             if target and target not in ids:
@@ -338,16 +352,22 @@ def validate(data, html_text=None):
             warn(f"导线 {wire.get('id')} 的 activeInSteps 与各步 activeWires 不一致（以 activeWires 为准）")
 
     # ---- PLC 端口表 ----
+    known_pins = {f"X{k}" for k in range(4)} | {f"Y{k}" for k in range(4)}
+    for comp in ids.values():
+        if comp.get("type") != "plc":
+            continue
+        for key in ("diLabels", "doLabels"):
+            for label in comp.get(key) or []:
+                known_pins.add(str(label))
     for i, row in enumerate(data.get("plcMapping") or []):
         if not isinstance(row, dict):
             err(f"plcMapping[{i}] 不是对象")
             continue
         io = str(row.get("io", ""))
-        for kind, limit in (("X", 3), ("Y", 3)):
-            for num in re.findall(kind + r"(\d+)", io):
-                if int(num) > limit:
-                    plc_io_problem = True
-                    err(f"plcMapping[{i}] 的 {io} 超出图元显示范围 X0–X3 / Y0–Y3")
+        for token in re.findall(r"[XY]\d+", io):
+            if token not in known_pins:
+                plc_io_problem = True
+                warn(f"plcMapping[{i}] 的 {token} 不在任何 PLC 元件的引脚标签里；只会出现在表格里，画布不会点亮")
     if plc_io_problem:
         warn("超出范围的 I/O 只会出现在右侧表格里，画布上不会点亮")
 

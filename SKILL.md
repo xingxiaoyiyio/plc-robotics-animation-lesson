@@ -112,13 +112,15 @@ python3 scripts/check_lesson.py output/<slug>.html
 
 `power_3phase` `power_24v` `breaker` `button_no` `button_nc` `e_stop` `relay` `contactor` `timer` `motor` `lamp` `plc` `sensor` `solenoid` `cylinder` `robot_arm` `terminal`
 
-PLC 图元固定只画 **X0–X3 / Y0–Y3**。超过这八个点的知识点，改用多个 `plc` 元件，或把 I/O 写进 `plcMapping` 但不要指望画布上点亮。
+`vfd` `servo_drive` `encoder` `thermal_relay` `safety_relay` `hmi` `conveyor` `analog_sensor` `control_block`
+
+PLC 图元默认画 **X0–X3 / Y0–Y3** 八个引脚。可以在元件上写 `diLabels` / `doLabels`（各 4 个标签），把引脚改成 X10–X13、Y20–Y23 这类编号；一块 PLC 仍只有 4 进 4 出，点位更多时用两块 `plc` 元件分别标号。`plcMapping` 里可以列更多点，但画布只点亮图元上的 4+4 个。
 
 图元按常见电气符号简化绘制，仅用于教学示意，不是 GB/T 4728 / IEC 60617 标准符号库。
 
 ### 导线类型与颜色
 
-`l1` `#F59E0B` · `l2` `#10B981` · `l3` `#EF4444` · `power_24v` `#FB7185` · `power_0v` `#38BDF8` · `control` `#FBBF24` · `signal` `#22D3EE` · `interlock` `#A78BFA` · `pneumatic` `#2DD4BF`
+`l1` `#F59E0B` · `l2` `#10B981` · `l3` `#EF4444` · `power_24v` `#FB7185` · `power_0v` `#38BDF8` · `control` `#FBBF24` · `signal` `#22D3EE` · `interlock` `#A78BFA` · `pneumatic` `#2DD4BF` · `analog` `#C084FC` · `fieldbus` `#F97316` · `safety` `#FACC15` · `hydraulic` `#60A5FA`
 
 锚点 `fromPin` / `toPin` 只能取 `top` `bottom` `left` `right`。需要绕开元件时给导线加 `waypoints: [{x, y}, ...]`，布线引擎会按 90° 折线穿过这些点；不加就自动走中点折线。`flowDirection: "reverse"` 可以让电流脉冲反向流动。标签默认放在路径中点；几张图挤在一起时用 `labelAt: {x, y}` 指定标签位置。
 
@@ -131,6 +133,15 @@ PLC 图元固定只画 **X0–X3 / Y0–Y3**。超过这八个点的知识点，
 - 时间继电器：`energized` `timerSeconds` `timerMax`
 - PLC：`energized` `activeInputs` `activeOutputs` `badgeText`（改图元底部说明）
 - 传感器 / 气缸 / 机械臂：`detected` / `extended` / `armAngle`，传感器可用 `badgeText` 改底部说明
+- 变频器：`running` `freqHz` `direction` `fault`
+- 伺服驱动器：`enabled` `mode`（`position` / `velocity` / `torque`）`fault`
+- 编码器：`running` `pulses` `direction`
+- 热继电器：`tripped`
+- 安全继电器：`tripped`
+- 触摸屏：`screenText` `screenColor`（`green` / `red` / `amber`）
+- 输送线：`running` `speed` `direction`
+- 模拟量传感器：`value` `unit` `detected`
+- 通用控制块：`active` `value` `badgeText`，用于伺服三环、PID、通信架构这类框图
   - `armAngle` 单位是度，绕机械臂根部旋转：负值抬臂、正值压臂，常用 `-40` 到 `20`
   - 机械臂的 `energized: true` 会让末端夹爪变绿，表示正在抓取
 

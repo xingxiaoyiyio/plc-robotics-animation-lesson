@@ -310,8 +310,17 @@
     .animate-rotor-slow.reverse, .animate-rotor-fast.reverse {
       animation-direction: reverse;
     }
+    @keyframes beltMove {
+      to { stroke-dashoffset: -28; }
+    }
+    .animate-belt {
+      animation: beltMove 0.8s linear infinite;
+    }
+    .animate-belt.reverse {
+      animation-direction: reverse;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast {
+      .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast, .animate-belt {
         animation: none !important;
       }
     }
@@ -739,7 +748,11 @@
         control: { active: "#FBBF24", idle: "#3F3722" },
         signal: { active: "#22D3EE", idle: "#1D3944" },
         interlock: { active: "#A78BFA", idle: "#322B4A" },
-        pneumatic: { active: "#2DD4BF", idle: "#1E3B3B" }
+        pneumatic: { active: "#2DD4BF", idle: "#1E3B3B" },
+        analog: { active: "#C084FC", idle: "#3B2A52" },
+        fieldbus: { active: "#F97316", idle: "#4A2A12" },
+        safety: { active: "#FACC15", idle: "#4A3F12" },
+        hydraulic: { active: "#60A5FA", idle: "#1E3A5F" }
       };
 
       const lesson = JSON.parse(document.getElementById("lesson-data").textContent);
@@ -952,9 +965,11 @@
         } else if (comp.type === "plc") {
           const inputs = state.activeInputs || [];
           const outputs = state.activeOutputs || [];
+          const diLabels = (Array.isArray(comp.diLabels) && comp.diLabels.length === 4) ? comp.diLabels : ["X0", "X1", "X2", "X3"];
+          const doLabels = (Array.isArray(comp.doLabels) && comp.doLabels.length === 4) ? comp.doLabels : ["Y0", "Y1", "Y2", "Y3"];
           g.appendChild(el("rect", { x: -66, y: -22, width: 132, height: 46, rx: 4, fill: "#1E293B", stroke: "#475569", "stroke-width": 1.2 }));
           g.appendChild(svgText(-56, -8, "DI:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
-          ["X0", "X1", "X2", "X3"].forEach(function (pin, idx) {
+          diLabels.forEach(function (pin, idx) {
             const act = inputs.indexOf(pin) !== -1;
             const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", -11)" });
             pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#0EA5E9" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
@@ -962,7 +977,7 @@
             g.appendChild(pg);
           });
           g.appendChild(svgText(-56, 13, "DO:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
-          ["Y0", "Y1", "Y2", "Y3"].forEach(function (pin, idx) {
+          doLabels.forEach(function (pin, idx) {
             const act = outputs.indexOf(pin) !== -1;
             const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", 5)" });
             pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#10B981" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
@@ -1014,6 +1029,83 @@
           });
           g.appendChild(el("line", { x1: -24, y1: 9, x2: 24, y2: 9, stroke: active ? "#34D399" : "#475569", "stroke-width": 2, "stroke-linecap": "round" }));
           g.appendChild(svgText(0, 26, state.badgeText || (active ? "● 0V 端子导通" : "○ 端子未接线"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "vfd") {
+          const running = Boolean(state.running || energized);
+          const fault = Boolean(state.fault);
+          const freq = state.freqHz !== undefined ? state.freqHz : (running ? 50 : 0);
+          g.appendChild(el("rect", { x: -48, y: -22, width: 96, height: 44, rx: 4, fill: "#1E293B", stroke: fault ? "#EF4444" : running ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-38, -11, "VFD", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("circle", { cx: 38, cy: -12, r: 4, fill: fault ? "#EF4444" : running ? "#10B981" : "#475569" }));
+          g.appendChild(svgText(0, 4, freq.toFixed(1) + " Hz", { "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, fault ? "▲ 故障跳闸" : running ? (state.direction === "reverse" ? "● 反转运行" : "● 正转运行") : "○ 待机", { "text-anchor": "middle", "font-size": 9.5, fill: fault ? "#F87171" : running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "servo_drive") {
+          const enabled = Boolean(state.enabled || energized);
+          const fault = Boolean(state.fault);
+          const modeText = ({ position: "位置环 P", velocity: "速度环 V", torque: "转矩环 T" })[state.mode] || "位置环 P";
+          g.appendChild(el("rect", { x: -50, y: -22, width: 100, height: 44, rx: 4, fill: "#1E293B", stroke: fault ? "#EF4444" : enabled ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -11, "SERVO", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("circle", { cx: 40, cy: -12, r: 4, fill: fault ? "#EF4444" : enabled ? "#10B981" : "#475569" }));
+          g.appendChild(svgText(0, 4, modeText, { "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: enabled ? "#F8FAFC" : "#94A3B8" }));
+          g.appendChild(svgText(0, 28, fault ? "▲ 驱动器报警" : enabled ? "● 使能输出" : "○ 未使能", { "text-anchor": "middle", "font-size": 9.5, fill: fault ? "#F87171" : enabled ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "encoder") {
+          const running = Boolean(state.running || energized);
+          const ppr = state.pulses !== undefined ? state.pulses : 0;
+          const disk = el("g", { class: "animate-rotor-slow" + (state.direction === "reverse" ? " reverse" : "") });
+          disk.appendChild(el("circle", { cx: -30, cy: -2, r: 15, fill: "#0B1220", stroke: running ? "#38BDF8" : "#475569", "stroke-width": 2 }));
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            disk.appendChild(el("line", { x1: -30 + Math.cos(a) * 10, y1: -2 + Math.sin(a) * 10, x2: -30 + Math.cos(a) * 14, y2: -2 + Math.sin(a) * 14, stroke: running ? "#7DD3FC" : "#64748B", "stroke-width": 1.6 }));
+          }
+          g.appendChild(disk);
+          g.appendChild(svgText(12, -2, ppr + " P", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 26, running ? "● 脉冲反馈中" : "○ 静止无脉冲", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "thermal_relay") {
+          const tripped = Boolean(state.tripped);
+          g.appendChild(el("rect", { x: -46, y: -20, width: 92, height: 40, rx: 3, fill: "#1E293B", stroke: tripped ? "#EF4444" : "#10B981", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-36, -8, "FR", { "font-size": 10, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("path", { d: "M -22 -8 l 6 0 l -3 8 l 6 0 l -3 8", fill: "none", stroke: tripped ? "#F87171" : "#FBBF24", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 8, y1: -8, x2: 8, y2: 0, stroke: "#94A3B8", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 34, y1: -8, x2: 34, y2: 0, stroke: "#94A3B8", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 8, y1: tripped ? 4 : -8, x2: 34, y2: 0, stroke: tripped ? "#F87171" : "#34D399", "stroke-width": 2.2, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 28, tripped ? "▲ 过载跳闸" : "● 正常导通", { "text-anchor": "middle", "font-size": 9.5, fill: tripped ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "safety_relay") {
+          const tripped = Boolean(state.tripped);
+          g.appendChild(el("rect", { x: -50, y: -21, width: 100, height: 42, rx: 4, fill: "#1E293B", stroke: tripped ? "#EF4444" : "#10B981", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -10, "SAFETY", { "font-size": 8.5, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          [-28, -18].forEach(function (cx) {
+            g.appendChild(el("circle", { cx: cx, cy: 2, r: 4, fill: tripped ? "#EF4444" : "#10B981" }));
+          });
+          g.appendChild(svgText(18, 5, tripped ? "断开" : "正常", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: tripped ? "#F87171" : "#34D399" }));
+          g.appendChild(svgText(0, 28, tripped ? "▲ 安全回路断开" : "● 双通道正常", { "text-anchor": "middle", "font-size": 9.5, fill: tripped ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "hmi") {
+          const screen = state.screenText || "运行中";
+          const color = state.screenColor === "red" ? "#F87171" : state.screenColor === "amber" ? "#FBBF24" : "#34D399";
+          g.appendChild(el("rect", { x: -52, y: -24, width: 104, height: 48, rx: 4, fill: "#0B1220", stroke: "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -46, y: -18, width: 92, height: 34, rx: 2, fill: "#0F172A", stroke: "#1E293B", "stroke-width": 1 }));
+          g.appendChild(svgText(0, 2, screen, { "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: color, "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, "● 触摸屏在线", { "text-anchor": "middle", "font-size": 9.5, fill: "#94A3B8" }));
+        } else if (comp.type === "conveyor") {
+          const running = Boolean(state.running || energized);
+          const speed = state.speed !== undefined ? state.speed : (running ? 0.5 : 0);
+          g.appendChild(el("rect", { x: -54, y: -14, width: 108, height: 28, rx: 6, fill: "#1E293B", stroke: running ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -44, y1: -4, x2: 44, y2: -4, stroke: running ? "#7DD3FC" : "#64748B", "stroke-width": 3, "stroke-dasharray": "8 6", class: running ? "animate-belt" + (state.direction === "reverse" ? " reverse" : "") : "" }));
+          g.appendChild(svgText(0, 26, running ? "● 运行 " + speed.toFixed(1) + " m/s" : "○ 停止", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "analog_sensor") {
+          const value = state.value !== undefined ? state.value : 4;
+          const unit = state.unit || "mA";
+          const active = Boolean(state.detected || energized);
+          g.appendChild(el("rect", { x: -48, y: -21, width: 96, height: 42, rx: 3, fill: "#1E293B", stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-38, -10, "AI", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 4, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: active ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, active ? "● 模拟量有效" : "○ 无信号", { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "control_block") {
+          const active = Boolean(state.active || energized);
+          g.appendChild(el("rect", { x: -54, y: -22, width: 108, height: 44, rx: 4, fill: "#1E293B", stroke: active ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -62, y1: -8, x2: -54, y2: -8, stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: -62, y1: 8, x2: -54, y2: 8, stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 54, y1: 0, x2: 62, y2: 0, stroke: active ? "#34D399" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(0, 5, state.value || comp.code || "BLOCK", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: active ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, state.badgeText || (active ? "● 运算中" : "○ 待机"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
         } else {
           const active = closed || energized;
           g.appendChild(el("circle", { cx: -26, cy: 0, r: 4, fill: active ? "#34D399" : "#64748B" }));
@@ -1057,6 +1149,7 @@
           svg.appendChild(el("path", {
             d: route.d, fill: "none", stroke: isActive ? pal.active : pal.idle,
             "stroke-width": isActive ? 3.2 : 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+            "stroke-dasharray": wire.wireType === "fieldbus" ? "7 4" : undefined,
             opacity: isActive ? 0.95 : 0.7
           }));
           if (isActive) {
