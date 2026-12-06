@@ -18,11 +18,11 @@
 
 [下载示例](docs/demo/servo-three-loop.html)
 
-### 单电控电磁阀与气缸
+### 三相电机正反转 · 双重互锁
 
-![单电控电磁阀与气缸](docs/images/cylinder-plc.gif)
+![三相电机正反转](docs/images/motor-forward-reverse.gif)
 
-[下载示例](docs/demo/cylinder-plc.html)
+[下载示例](docs/demo/motor-forward-reverse.html)
 
 ## 目录
 

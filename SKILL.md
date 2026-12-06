@@ -127,7 +127,7 @@ PLC 图元固定只画 **X0–X3 / Y0–Y3**。超过这八个点的知识点，
 - 通用 / 继电器 / 接触器 / 电磁阀：`energized` `contactsClosed` `interlockBlocked` `badgeText`
 - 按钮 / 断路器：`pressed` `contactsClosed`
 - 指示灯：`lit`，配合元件 `color: "green" | "red" | "amber"`
-- 电机：`motorMode`（`stopped` / `star` / `delta` / `running`）`rpm` `currentPct`
+- 电机：`motorMode`（`stopped` / `star` / `delta` / `running`）`rpm` `currentPct`，正反转用 `direction: "forward" | "reverse"`
 - 时间继电器：`energized` `timerSeconds` `timerMax`
 - PLC：`energized` `activeInputs` `activeOutputs` `badgeText`（改图元底部说明）
 - 传感器 / 气缸 / 机械臂：`detected` / `extended` / `armAngle`，传感器可用 `badgeText` 改底部说明

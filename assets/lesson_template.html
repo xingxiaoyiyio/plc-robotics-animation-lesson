@@ -307,6 +307,9 @@
       transform-origin: center;
       animation: rotorSpin 0.55s linear infinite;
     }
+    .animate-rotor-slow.reverse, .animate-rotor-fast.reverse {
+      animation-direction: reverse;
+    }
     @media (prefers-reduced-motion: reduce) {
       .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast {
         animation: none !important;
@@ -912,7 +915,8 @@
           const rpm = state.rpm !== undefined ? state.rpm : (isDelta ? 1450 : mode === "star" ? 920 : 0);
           const currentPct = state.currentPct !== undefined ? state.currentPct : (mode === "star" ? 33 : isDelta ? 100 : 0);
           g.appendChild(el("circle", { cx: -36, cy: -2, r: 26, fill: "#0B1322", stroke: isDelta ? "#10B981" : mode === "star" ? "#F59E0B" : "#475569", "stroke-width": 2.5 }));
-          const rotor = el("g", { class: isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "" });
+          const rotorClass = (isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "") + (state.direction === "reverse" ? " reverse" : "");
+          const rotor = el("g", { class: rotorClass });
           rotor.appendChild(el("line", { x1: -52, y1: -2, x2: -20, y2: -2, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("line", { x1: -36, y1: -18, x2: -36, y2: 14, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("circle", { cx: -36, cy: -2, r: 5, fill: "#0F172A", stroke: "#CBD5E1", "stroke-width": 1.5 }));
@@ -929,7 +933,7 @@
             wg.appendChild(svgText(0, 24, "Δ 三角 (380V)", { "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "#34D399" }));
           } else {
             wg.appendChild(svgText(0, 2, "M 3~", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#94A3B8", "font-family": "monospace" }));
-            wg.appendChild(svgText(0, 24, isRunning ? "运转中" : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
+            wg.appendChild(svgText(0, 24, isRunning ? (state.direction === "reverse" ? "反转运行" : state.direction === "forward" ? "正转运行" : "运转中") : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
           }
           g.appendChild(wg);
           g.appendChild(svgText(0, 38, rpm + " RPM · 电流 " + currentPct + "%", { "text-anchor": "middle", "font-size": 9.5, fill: "#CBD5E1", "font-family": "monospace" }));

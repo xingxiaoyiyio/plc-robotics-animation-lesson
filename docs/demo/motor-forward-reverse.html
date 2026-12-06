@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>单电控电磁阀与气缸 PLC 控制原理 · PLC与机器人交互动画课件</title>
+  <title>三相电机正反转 · 双重互锁控制 · PLC与机器人交互动画课件</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     :root {
@@ -307,6 +307,9 @@
       transform-origin: center;
       animation: rotorSpin 0.55s linear infinite;
     }
+    .animate-rotor-slow.reverse, .animate-rotor-fast.reverse {
+      animation-direction: reverse;
+    }
     @media (prefers-reduced-motion: reduce) {
       .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast {
         animation: none !important;
@@ -372,14 +375,15 @@
   <!-- 替换此处 JSON 数据即可快速生成任意工控/PLC知识点动画页面 -->
   <script id="lesson-data" type="application/json">
 {
-  "id": "single-solenoid-cylinder-plc",
-  "title": "单电控电磁阀与气缸 PLC 控制原理",
-  "subtitle": "PLC 采集启动按钮 X0 后置位 Y0，驱动两位五通单电控电磁阀换向；气缸伸出到位，磁性开关把 X1 反馈给 PLC，程序复位 Y0，电磁阀失电靠弹簧使气缸缩回。",
-  "laymanAnalogy": "就像门上的弹簧合页：按下按钮相当于用手把门推开，松手后弹簧把门拉回原位。磁性开关是门框上的碰珠，门一到位就“咔哒”一声告诉 PLC：到底了，可以松手了。",
+  "id": "motor-forward-reverse",
+  "title": "三相电机正反转 · 双重互锁控制",
+  "subtitle": "三相电机正反转由两只接触器切换相序实现：KM1 吸合时电机正转，KM2 吸合时对调两相使电机反转；两只接触器必须互锁，防止同时吸合造成相间短路。",
+  "laymanAnalogy": "就像两个人推同一扇门：一个往前推，一个往后拉，但必须约定好谁先松手，否则两股力同时作用会把门卡坏。正反转接触器就是这两个人，互锁就是那条不能同时用力的约定。",
+  "plcTabLabel": "接触器线圈",
   "zones": [
     {
       "id": "input",
-      "label": "输入与电源区",
+      "label": "电源与操作",
       "x": 26,
       "y": 24,
       "width": 294,
@@ -387,7 +391,7 @@
     },
     {
       "id": "logic",
-      "label": "PLC 控制区",
+      "label": "接触器与互锁",
       "x": 336,
       "y": 24,
       "width": 336,
@@ -395,7 +399,7 @@
     },
     {
       "id": "output",
-      "label": "电磁阀与气缸执行区",
+      "label": "电机与指示",
       "x": 688,
       "y": 24,
       "width": 286,
@@ -404,99 +408,265 @@
   ],
   "plcMapping": [
     {
-      "io": "X0 (DI)",
-      "device": "SB1 启动按钮 (NO)",
-      "role": "触发气缸伸出动作"
+      "io": "KM1",
+      "device": "正转接触器线圈",
+      "role": "吸合后按 L1-L2-L3 相序给电机供电"
     },
     {
-      "io": "X1 (DI)",
-      "device": "SQ1 伸出到位开关",
-      "role": "气缸伸出限位反馈信号"
+      "io": "KM2",
+      "device": "反转接触器线圈",
+      "role": "吸合后交换 L1 与 L3 两相"
     },
     {
-      "io": "Y0 (DO)",
-      "device": "YV1 电磁阀线圈",
-      "role": "得电换向，压缩空气推动气缸伸出"
+      "io": "SB1/SB2/SB3",
+      "device": "停止 / 正转 / 反转按钮",
+      "role": "控制两只线圈的通断"
     }
   ],
   "wiringTips": [
     {
-      "title": "单电控与双电控的区别",
-      "detail": "单电控阀失电靠弹簧复位，才能用 Y0 断开让气缸缩回；双电控阀断电保持位置，必须另设复位线圈。"
+      "title": "正反转必须互锁",
+      "detail": "KM1 与 KM2 同时吸合会造成相间短路；图中紫色联锁线表示电气互锁，实际要把对方的常闭辅助触点串入线圈回路，并加机械互锁。"
     },
     {
-      "title": "磁性开关选型",
-      "detail": "NPN 与 PNP 只决定输出极性，接入 PLC 前先确认公共端接法，不要接反。"
+      "title": "换向前先停止",
+      "detail": "电机未停稳直接反接会产生很大的反接电流，操作上应先按停止再换向。"
+    },
+    {
+      "title": "相序交换",
+      "detail": "反转只需对调任意两相，图中交换 L1 与 L3。"
+    },
+    {
+      "title": "控制电压要统一",
+      "detail": "本图控制回路为 DC 24V，接触器线圈和指示灯都必须选 24V 规格。"
+    },
+    {
+      "title": "自锁与 0V 回流",
+      "detail": "KM1/KM2 需用自身常开辅助触点自锁；线圈和指示灯的 0V 回流线图中省略，实际要接回 24V 电源的 0V 端。"
     }
   ],
   "components": [
     {
-      "id": "DC24V",
-      "type": "power_24v",
-      "code": "DC 24V",
-      "name": "开关电源",
-      "laymanRole": "为按钮、PLC 与电磁阀提供安全直流电。",
-      "techSpec": "DC 24V",
+      "id": "PWR3",
+      "type": "power_3phase",
+      "code": "L1L2L3",
+      "name": "三相电源",
+      "laymanRole": "提供 380V 三相主电源。",
+      "techSpec": "AC 380V 50Hz",
       "x": 173,
-      "y": 96
+      "y": 95
+    },
+    {
+      "id": "QF1",
+      "type": "breaker",
+      "code": "QF1",
+      "name": "主断路器",
+      "laymanRole": "接通或切断主回路，并承担短路保护。",
+      "techSpec": "三相断路器",
+      "x": 173,
+      "y": 200
     },
     {
       "id": "SB1",
-      "type": "button_no",
+      "type": "button_nc",
       "code": "SB1",
-      "name": "启动按钮",
-      "laymanRole": "按下发出启动请求信号。",
+      "name": "停止按钮",
+      "laymanRole": "按下后切断控制回路，两只接触器释放。",
+      "techSpec": "NC 常闭",
+      "x": 173,
+      "y": 305,
+      "color": "red"
+    },
+    {
+      "id": "SB2",
+      "type": "button_no",
+      "code": "SB2",
+      "name": "正转按钮",
+      "laymanRole": "按下后接通 KM1 线圈。",
       "techSpec": "NO 常开",
       "x": 173,
-      "y": 240,
+      "y": 410,
       "color": "green"
     },
     {
-      "id": "SQ1",
-      "type": "sensor",
-      "code": "SQ1",
-      "name": "伸出到位开关",
-      "laymanRole": "感应活塞磁环位置，确认伸出到位。",
-      "techSpec": "NPN 常开 24V",
+      "id": "SB3",
+      "type": "button_no",
+      "code": "SB3",
+      "name": "反转按钮",
+      "laymanRole": "按下后接通 KM2 线圈。",
+      "techSpec": "NO 常开",
       "x": 173,
-      "y": 395
+      "y": 515,
+      "color": "blue"
     },
     {
-      "id": "PLC1",
-      "type": "plc",
-      "code": "PLC",
-      "name": "控制核心",
-      "laymanRole": "采集 X0/X1 信号，按程序置位或复位 Y0。",
-      "techSpec": "DI: X0,X1 · DO: Y0",
+      "id": "PWR24",
+      "type": "power_24v",
+      "code": "DC24V",
+      "name": "控制电源",
+      "laymanRole": "为按钮、线圈和指示灯提供 24V 控制电。",
+      "techSpec": "DC 24V",
       "x": 504,
-      "y": 240
+      "y": 90
     },
     {
-      "id": "YV1",
-      "type": "solenoid",
-      "code": "YV1",
-      "name": "两位五通单电控阀",
-      "laymanRole": "线圈得电换向供气，失电靠弹簧复位。",
-      "techSpec": "DC 24V 线圈",
-      "x": 831,
-      "y": 175
+      "id": "TERM",
+      "type": "terminal",
+      "code": "COM",
+      "name": "控制公共端",
+      "laymanRole": "把停止按钮后的控制电分给正转和反转两条支路。",
+      "techSpec": "控制公共端",
+      "x": 504,
+      "y": 215
     },
     {
-      "id": "CYL1",
-      "type": "cylinder",
-      "code": "CYL1",
-      "name": "双作用气缸",
-      "laymanRole": "受气压驱动伸出，失电后由弹簧阀排气缩回。",
-      "techSpec": "气动执行器",
+      "id": "KM1",
+      "type": "contactor",
+      "code": "KM1",
+      "name": "正转接触器",
+      "laymanRole": "吸合后按 L1-L2-L3 给电机供电。",
+      "techSpec": "24V 线圈 · 三相主触点",
+      "x": 504,
+      "y": 355
+    },
+    {
+      "id": "KM2",
+      "type": "contactor",
+      "code": "KM2",
+      "name": "反转接触器",
+      "laymanRole": "吸合后交换 L1 与 L3，让电机反转。",
+      "techSpec": "24V 线圈 · 三相主触点",
+      "x": 504,
+      "y": 475
+    },
+    {
+      "id": "M1",
+      "type": "motor",
+      "code": "M1",
+      "name": "三相异步电机",
+      "laymanRole": "把电能变成机械能，正转或反转拖动负载。",
+      "techSpec": "AC 380V",
       "x": 831,
-      "y": 365
+      "y": 140
+    },
+    {
+      "id": "HL1",
+      "type": "lamp",
+      "code": "HL1",
+      "name": "正转指示灯",
+      "laymanRole": "KM1 吸合时亮起，提示电机正在正转。",
+      "techSpec": "DC 24V 绿色",
+      "x": 831,
+      "y": 280,
+      "color": "green"
+    },
+    {
+      "id": "HL2",
+      "type": "lamp",
+      "code": "HL2",
+      "name": "反转指示灯",
+      "laymanRole": "KM2 吸合时亮起，提示电机正在反转。",
+      "techSpec": "DC 24V 红色",
+      "x": 831,
+      "y": 380,
+      "color": "red"
     }
   ],
   "wires": [
     {
-      "id": "w_24_sb1",
-      "fromId": "DC24V",
+      "id": "w_pwr_qf",
+      "fromId": "PWR3",
       "fromPin": "bottom",
+      "toId": "QF1",
+      "toPin": "top",
+      "wireType": "l1",
+      "label": "L1 L2 L3",
+      "activeInSteps": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_qf_km1",
+      "fromId": "QF1",
+      "fromPin": "right",
+      "toId": "KM1",
+      "toPin": "left",
+      "wireType": "l1",
+      "label": "380V",
+      "activeInSteps": [
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "w_qf_km2",
+      "fromId": "QF1",
+      "fromPin": "right",
+      "toId": "KM2",
+      "toPin": "left",
+      "wireType": "l2",
+      "label": "380V",
+      "waypoints": [
+        {
+          "x": 360,
+          "y": 200
+        },
+        {
+          "x": 360,
+          "y": 475
+        }
+      ],
+      "activeInSteps": [
+        0,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_km1_motor",
+      "fromId": "KM1",
+      "fromPin": "right",
+      "toId": "M1",
+      "toPin": "left",
+      "wireType": "l1",
+      "label": "U1 V1 W1",
+      "activeInSteps": [
+        1
+      ]
+    },
+    {
+      "id": "w_km2_motor",
+      "fromId": "KM2",
+      "fromPin": "right",
+      "toId": "M1",
+      "toPin": "bottom",
+      "wireType": "l2",
+      "label": "U2 V2 W2",
+      "activeInSteps": [
+        3
+      ]
+    },
+    {
+      "id": "w_km1_km2",
+      "fromId": "KM1",
+      "fromPin": "bottom",
+      "toId": "KM2",
+      "toPin": "top",
+      "wireType": "interlock",
+      "label": "互锁",
+      "activeInSteps": []
+    },
+    {
+      "id": "w_24_stop",
+      "fromId": "PWR24",
+      "fromPin": "left",
       "toId": "SB1",
       "toPin": "top",
       "wireType": "power_24v",
@@ -505,218 +675,477 @@
         0,
         1,
         2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_stop_term",
+      "fromId": "SB1",
+      "fromPin": "bottom",
+      "toId": "TERM",
+      "toPin": "left",
+      "wireType": "control",
+      "label": "启停回路",
+      "waypoints": [
+        {
+          "x": 173,
+          "y": 365
+        },
+        {
+          "x": 300,
+          "y": 365
+        },
+        {
+          "x": 300,
+          "y": 287
+        },
+        {
+          "x": 426,
+          "y": 287
+        }
+      ],
+      "activeInSteps": [
+        0,
+        1,
         3
       ]
     },
     {
-      "id": "w_sb1_plc",
-      "fromId": "SB1",
+      "id": "w_term_fwd",
+      "fromId": "TERM",
       "fromPin": "right",
-      "toId": "PLC1",
-      "toPin": "left",
-      "wireType": "signal",
-      "label": "X0 信号",
+      "toId": "SB2",
+      "toPin": "right",
+      "wireType": "control",
+      "label": "正转支路",
+      "waypoints": [
+        {
+          "x": 590,
+          "y": 215
+        },
+        {
+          "x": 590,
+          "y": 300
+        },
+        {
+          "x": 400,
+          "y": 300
+        },
+        {
+          "x": 400,
+          "y": 410
+        }
+      ],
       "activeInSteps": [
         1
       ]
     },
     {
-      "id": "w_plc_yv1",
-      "fromId": "PLC1",
+      "id": "w_term_rev",
+      "fromId": "TERM",
       "fromPin": "right",
-      "toId": "YV1",
+      "toId": "SB3",
+      "toPin": "right",
+      "wireType": "control",
+      "label": "反转支路",
+      "waypoints": [
+        {
+          "x": 610,
+          "y": 215
+        },
+        {
+          "x": 610,
+          "y": 540
+        },
+        {
+          "x": 380,
+          "y": 540
+        },
+        {
+          "x": 380,
+          "y": 515
+        }
+      ],
+      "activeInSteps": [
+        3
+      ]
+    },
+    {
+      "id": "w_sb2_km1",
+      "fromId": "SB2",
+      "fromPin": "right",
+      "toId": "KM1",
       "toPin": "left",
       "wireType": "control",
-      "label": "Y0 驱动",
+      "label": "正转线圈",
       "activeInSteps": [
-        1,
-        2
+        1
       ]
     },
     {
-      "id": "w_yv1_cyl",
-      "fromId": "YV1",
-      "fromPin": "bottom",
-      "toId": "CYL1",
-      "toPin": "top",
-      "wireType": "pneumatic",
-      "label": "压缩空气",
-      "activeInSteps": [
-        2
-      ]
-    },
-    {
-      "id": "w_sq1_plc",
-      "fromId": "SQ1",
+      "id": "w_sb3_km2",
+      "fromId": "SB3",
       "fromPin": "right",
-      "toId": "PLC1",
-      "toPin": "bottom",
-      "wireType": "signal",
-      "label": "X1 到位",
+      "toId": "KM2",
+      "toPin": "left",
+      "wireType": "control",
+      "label": "反转线圈",
       "activeInSteps": [
-        2
+        3
+      ]
+    },
+    {
+      "id": "w_km1_hl1",
+      "fromId": "KM1",
+      "fromPin": "right",
+      "toId": "HL1",
+      "toPin": "left",
+      "wireType": "control",
+      "label": "正转指示",
+      "activeInSteps": [
+        1
+      ]
+    },
+    {
+      "id": "w_km2_hl2",
+      "fromId": "KM2",
+      "fromPin": "right",
+      "toId": "HL2",
+      "toPin": "left",
+      "wireType": "control",
+      "label": "反转指示",
+      "activeInSteps": [
+        3
       ]
     }
   ],
   "steps": [
     {
       "stepIndex": 0,
-      "title": "通电待机 · 气缸位于原点",
-      "laymanSummary": "24V 电源就绪，启动按钮未按下，PLC 没有输出，电磁阀断电，气缸由弹簧保持在缩回位置。",
+      "title": "合闸待机 · 电机静止",
+      "laymanSummary": "控制电源接通，主断路器合闸，启停按钮未动作，两只接触器都释放，电机保持静止。",
       "durationMs": 2600,
-      "ladderRung": "X0 = 0 · Y0 = 0",
+      "ladderRung": "QF1 = ON · SB1/SB2/SB3 = 0 · KM1/KM2 = 0",
       "callout": {
-        "targetId": "CYL1",
-        "text": "初始状态：气缸缩回原点"
+        "targetId": "M1",
+        "text": "待机：两只接触器都释放"
       },
       "activeWires": [
-        "w_24_sb1"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_qf_km2",
+        "w_24_stop",
+        "w_stop_term"
       ],
       "states": {
-        "DC24V": {
+        "PWR3": {
           "energized": true
+        },
+        "QF1": {
+          "contactsClosed": true
         },
         "SB1": {
           "pressed": false,
+          "contactsClosed": true
+        },
+        "SB2": {
+          "pressed": false,
           "contactsClosed": false
         },
-        "SQ1": {
-          "detected": false
+        "SB3": {
+          "pressed": false,
+          "contactsClosed": false
         },
-        "PLC1": {
+        "PWR24": {
+          "energized": true
+        },
+        "TERM": {
           "energized": true,
-          "activeInputs": [],
-          "activeOutputs": []
+          "badgeText": "● 控制公共端带电"
         },
-        "YV1": {
-          "energized": false
+        "KM1": {
+          "energized": false,
+          "contactsClosed": false
         },
-        "CYL1": {
-          "extended": false
+        "KM2": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "M1": {
+          "motorMode": "stopped",
+          "rpm": 0,
+          "currentPct": 0
+        },
+        "HL1": {
+          "lit": false
+        },
+        "HL2": {
+          "lit": false
         }
       }
     },
     {
       "stepIndex": 1,
-      "title": "按下 SB1 · PLC 置位 Y0",
-      "laymanSummary": "按下 SB1，X0 变为 ON，PLC 程序置位 Y0，电磁阀线圈得电换向，压缩空气进入气缸无杆腔。",
-      "durationMs": 3000,
-      "ladderRung": "X0 = 1 -> SET Y0",
+      "title": "按下 SB2 · KM1 吸合正转",
+      "laymanSummary": "按下正转按钮 SB2，KM1 线圈得电吸合并自锁，电机按 L1-L2-L3 相序正转，正转指示灯亮。",
+      "durationMs": 3200,
+      "ladderRung": "SB2 = 1 -> KM1 = 1 · KM2 互锁",
       "callout": {
-        "targetId": "YV1",
-        "text": "PLC 输出 Y0，电磁阀换向供气"
+        "targetId": "KM1",
+        "text": "KM1 吸合，电机正转"
       },
       "activeWires": [
-        "w_24_sb1",
-        "w_sb1_plc",
-        "w_plc_yv1"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_km1_motor",
+        "w_24_stop",
+        "w_stop_term",
+        "w_term_fwd",
+        "w_sb2_km1",
+        "w_km1_hl1"
       ],
       "states": {
-        "DC24V": {
+        "PWR3": {
           "energized": true
         },
+        "QF1": {
+          "contactsClosed": true
+        },
         "SB1": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "SB2": {
           "pressed": true,
           "contactsClosed": true
         },
-        "SQ1": {
-          "detected": false
+        "SB3": {
+          "pressed": false,
+          "contactsClosed": false
         },
-        "PLC1": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ]
-        },
-        "YV1": {
+        "PWR24": {
           "energized": true
         },
-        "CYL1": {
-          "extended": false
+        "TERM": {
+          "energized": true,
+          "badgeText": "● 控制公共端带电"
+        },
+        "KM1": {
+          "energized": true,
+          "contactsClosed": true
+        },
+        "KM2": {
+          "energized": false,
+          "contactsClosed": false,
+          "interlockBlocked": true
+        },
+        "M1": {
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 100,
+          "direction": "forward"
+        },
+        "HL1": {
+          "lit": true
+        },
+        "HL2": {
+          "lit": false
         }
       }
     },
     {
       "stepIndex": 2,
-      "title": "气缸伸出到位 · X1 反馈",
-      "laymanSummary": "活塞杆伸出到位，磁性开关 SQ1 动作，X1 变为 ON；PLC 保持 Y0 输出，气缸停在伸出端。",
-      "durationMs": 3400,
-      "ladderRung": "Y0 = 1 · X1 = 1 -> 保持",
+      "title": "按下 SB1 · KM1 释放停止",
+      "laymanSummary": "按下停止按钮 SB1，控制回路断开，KM1 释放，电机失电停止，正转指示灯熄灭。",
+      "durationMs": 2800,
+      "ladderRung": "SB1 = 1 -> KM1 = 0",
       "callout": {
-        "targetId": "CYL1",
-        "text": "气缸伸出到位，SQ1 触发反馈"
+        "targetId": "SB1",
+        "text": "停止按钮切断控制回路"
       },
       "activeWires": [
-        "w_24_sb1",
-        "w_plc_yv1",
-        "w_yv1_cyl",
-        "w_sq1_plc"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_qf_km2",
+        "w_24_stop"
       ],
       "states": {
-        "DC24V": {
+        "PWR3": {
           "energized": true
         },
+        "QF1": {
+          "contactsClosed": true
+        },
         "SB1": {
+          "pressed": true,
+          "contactsClosed": false
+        },
+        "SB2": {
           "pressed": false,
           "contactsClosed": false
         },
-        "SQ1": {
-          "detected": true
+        "SB3": {
+          "pressed": false,
+          "contactsClosed": false
         },
-        "PLC1": {
-          "energized": true,
-          "activeInputs": [
-            "X1"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ]
-        },
-        "YV1": {
+        "PWR24": {
           "energized": true
         },
-        "CYL1": {
-          "extended": true
+        "TERM": {
+          "energized": false,
+          "badgeText": "○ 控制电断开"
+        },
+        "KM1": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "KM2": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "M1": {
+          "motorMode": "stopped",
+          "rpm": 0,
+          "currentPct": 0
+        },
+        "HL1": {
+          "lit": false
+        },
+        "HL2": {
+          "lit": false
         }
       }
     },
     {
       "stepIndex": 3,
-      "title": "复位 Y0 · 弹簧使气缸缩回",
-      "laymanSummary": "PLC 收到到位信号后复位 Y0，电磁阀失电，弹簧把阀芯推回初始位置，气缸排气缩回原点。",
-      "durationMs": 3000,
-      "ladderRung": "X1 = 1 -> RESET Y0",
+      "title": "按下 SB3 · KM2 吸合反转",
+      "laymanSummary": "按下反转按钮 SB3，KM2 吸合，L1 与 L3 两相对调，电机反向旋转，反转指示灯亮。",
+      "durationMs": 3200,
+      "ladderRung": "SB3 = 1 -> KM2 = 1 · KM1 互锁",
       "callout": {
-        "targetId": "PLC1",
-        "text": "收到 X1 到位确认，复位 Y0"
+        "targetId": "KM2",
+        "text": "KM2 吸合，相序交换后反转"
       },
       "activeWires": [
-        "w_24_sb1"
+        "w_pwr_qf",
+        "w_qf_km2",
+        "w_km2_motor",
+        "w_24_stop",
+        "w_stop_term",
+        "w_term_rev",
+        "w_sb3_km2",
+        "w_km2_hl2"
       ],
       "states": {
-        "DC24V": {
+        "PWR3": {
           "energized": true
+        },
+        "QF1": {
+          "contactsClosed": true
         },
         "SB1": {
           "pressed": false,
+          "contactsClosed": true
+        },
+        "SB2": {
+          "pressed": false,
           "contactsClosed": false
         },
-        "SQ1": {
-          "detected": false
+        "SB3": {
+          "pressed": true,
+          "contactsClosed": true
         },
-        "PLC1": {
+        "PWR24": {
+          "energized": true
+        },
+        "TERM": {
           "energized": true,
-          "activeInputs": [],
-          "activeOutputs": []
+          "badgeText": "● 控制公共端带电"
         },
-        "YV1": {
-          "energized": false
+        "KM1": {
+          "energized": false,
+          "contactsClosed": false,
+          "interlockBlocked": true
         },
-        "CYL1": {
-          "extended": false
+        "KM2": {
+          "energized": true,
+          "contactsClosed": true
+        },
+        "M1": {
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 100,
+          "direction": "reverse"
+        },
+        "HL1": {
+          "lit": false
+        },
+        "HL2": {
+          "lit": true
+        }
+      }
+    },
+    {
+      "stepIndex": 4,
+      "title": "再次停止 · 双重互锁复位",
+      "laymanSummary": "再次按下停止按钮，KM2 释放，电机停止；互锁保证正反转接触器不会同时吸合。",
+      "durationMs": 2800,
+      "ladderRung": "SB1 = 1 -> KM2 = 0 · 互锁复位",
+      "callout": {
+        "targetId": "M1",
+        "text": "电机停止，等待下一次操作"
+      },
+      "activeWires": [
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_qf_km2",
+        "w_24_stop"
+      ],
+      "states": {
+        "PWR3": {
+          "energized": true
+        },
+        "QF1": {
+          "contactsClosed": true
+        },
+        "SB1": {
+          "pressed": true,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB3": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "PWR24": {
+          "energized": true
+        },
+        "TERM": {
+          "energized": false,
+          "badgeText": "○ 控制电断开"
+        },
+        "KM1": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "KM2": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "M1": {
+          "motorMode": "stopped",
+          "rpm": 0,
+          "currentPct": 0
+        },
+        "HL1": {
+          "lit": false
+        },
+        "HL2": {
+          "lit": false
         }
       }
     }
@@ -912,7 +1341,8 @@
           const rpm = state.rpm !== undefined ? state.rpm : (isDelta ? 1450 : mode === "star" ? 920 : 0);
           const currentPct = state.currentPct !== undefined ? state.currentPct : (mode === "star" ? 33 : isDelta ? 100 : 0);
           g.appendChild(el("circle", { cx: -36, cy: -2, r: 26, fill: "#0B1322", stroke: isDelta ? "#10B981" : mode === "star" ? "#F59E0B" : "#475569", "stroke-width": 2.5 }));
-          const rotor = el("g", { class: isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "" });
+          const rotorClass = (isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "") + (state.direction === "reverse" ? " reverse" : "");
+          const rotor = el("g", { class: rotorClass });
           rotor.appendChild(el("line", { x1: -52, y1: -2, x2: -20, y2: -2, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("line", { x1: -36, y1: -18, x2: -36, y2: 14, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("circle", { cx: -36, cy: -2, r: 5, fill: "#0F172A", stroke: "#CBD5E1", "stroke-width": 1.5 }));
@@ -929,7 +1359,7 @@
             wg.appendChild(svgText(0, 24, "Δ 三角 (380V)", { "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "#34D399" }));
           } else {
             wg.appendChild(svgText(0, 2, "M 3~", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#94A3B8", "font-family": "monospace" }));
-            wg.appendChild(svgText(0, 24, isRunning ? "运转中" : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
+            wg.appendChild(svgText(0, 24, isRunning ? (state.direction === "reverse" ? "反转运行" : state.direction === "forward" ? "正转运行" : "运转中") : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
           }
           g.appendChild(wg);
           g.appendChild(svgText(0, 38, rpm + " RPM · 电流 " + currentPct + "%", { "text-anchor": "middle", "font-size": 9.5, fill: "#CBD5E1", "font-family": "monospace" }));
