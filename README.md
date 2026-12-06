@@ -1,6 +1,6 @@
 # 工控智绘 · PLC 与机器人动画讲解
 
-把一个 PLC、电气控制或机器人工作站知识点，生成为**双击即可离线打开**的单文件 HTML 动画讲解页面：专业释义、通俗比喻、SVG 接线动画、分步时序，以及可编辑的 `STEP_TIMELINE` 驱动代码。内置 38 种常用元件图元和一套统一模板，只需写一份 JSON。
+把一个 PLC、电气控制或机器人工作站知识点，生成为**双击即可离线打开**的单文件 HTML 动画讲解页面：专业释义、通俗比喻、SVG 接线动画、分步时序，以及可编辑的 `STEP_TIMELINE` 驱动代码。内置 39 种常用元件图元和一套统一模板，只需写一份 JSON。
 
 ## 演示
 
@@ -12,11 +12,11 @@
 
 [下载示例](docs/demo/star-delta.html)
 
-### 伺服三环控制
+### 液压站：泵、溢流阀、换向阀与液压缸
 
-![伺服三环控制](docs/images/servo-three-loop.gif)
+![液压站](docs/images/hydraulic-station.gif)
 
-[下载示例](docs/demo/servo-three-loop.html)
+[下载示例](docs/demo/hydraulic-station.html)
 
 ### 三相电机正反转 · 双重互锁
 
@@ -105,7 +105,7 @@ python3 scripts/check_lesson.py output/lesson.html
 
 ## 图元说明
 
-图元按常见电气符号简化绘制，仅用于教学示意，不替代 GB/T 4728 / IEC 60617 标准图集。“38 种”是本项目自定义的元件清单，不是标准分类。
+图元按常见电气符号简化绘制，仅用于教学示意，不替代 GB/T 4728 / IEC 60617 标准图集。“39 种”是本项目自定义的元件清单，不是标准分类。
 
 ## 已知边界
 

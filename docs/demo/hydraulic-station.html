@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>伺服三环控制：位置环、速度环、电流环 · PLC与机器人交互动画课件</title>
+  <title>液压站：泵、溢流阀、换向阀与液压缸 · PLC与机器人交互动画课件</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     :root {
@@ -307,8 +307,20 @@
       transform-origin: center;
       animation: rotorSpin 0.55s linear infinite;
     }
+    .animate-rotor-slow.reverse, .animate-rotor-fast.reverse {
+      animation-direction: reverse;
+    }
+    @keyframes beltMove {
+      to { stroke-dashoffset: -28; }
+    }
+    .animate-belt {
+      animation: beltMove 0.8s linear infinite;
+    }
+    .animate-belt.reverse {
+      animation-direction: reverse;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast {
+      .animate-wire-flow, .animate-wire-flow-reverse, .animate-rotor-slow, .animate-rotor-fast, .animate-belt {
         animation: none !important;
       }
     }
@@ -350,6 +362,8 @@
               <span><i style="background:#f59e0b;"></i>主电/控制</span>
               <span><i style="background:#22d3ee;"></i>信号流</span>
               <span><i style="background:#38bdf8;"></i>0V 回路</span>
+              <span><i style="background:#c084fc;"></i>模拟量</span>
+              <span><i style="background:#f97316;"></i>总线</span>
             </div>
           </div>
         </div>
@@ -372,15 +386,15 @@
   <!-- 替换此处 JSON 数据即可快速生成任意工控/PLC知识点动画页面 -->
   <script id="lesson-data" type="application/json">
 {
-  "id": "servo-three-loop",
-  "title": "伺服三环控制：位置环、速度环、电流环",
-  "subtitle": "伺服三环是由外到内的级联结构：位置环比较目标位置与编码器反馈，输出速度指令；速度环比较转速，输出电流指令；电流环调节 PWM，驱动电机。",
-  "laymanAnalogy": "像开车找车位：位置环看还有多远，决定踩多大油门；速度环盯着当前车速；电流环控制发动机出力。每一层把上一层的目标变成下一层能执行的指令，编码器就是仪表盘。",
-  "plcTabLabel": "三环信号流",
+  "id": "hydraulic-station",
+  "title": "液压站：泵、溢流阀、换向阀与液压缸",
+  "subtitle": "液压站由电机驱动液压泵，把油液经溢流阀调压后送入换向阀；换向阀切换油路方向，推动液压缸伸出或缩回，压力表显示系统压力。",
+  "laymanAnalogy": "就像给注射器加压：泵是手，油是水，溢流阀是安全阀，换向阀是三通开关。推哪一侧，活塞就往哪边走；压力太高时安全阀把油放回油箱，保护管路。",
+  "plcTabLabel": "I/O 与阀控",
   "zones": [
     {
       "id": "input",
-      "label": "指令与控制电源",
+      "label": "电源与操作",
       "x": 26,
       "y": 24,
       "width": 294,
@@ -388,7 +402,7 @@
     },
     {
       "id": "logic",
-      "label": "位置环 / 速度环 / 电流环",
+      "label": "PLC 与阀控",
       "x": 336,
       "y": 24,
       "width": 336,
@@ -396,7 +410,7 @@
     },
     {
       "id": "output",
-      "label": "执行与反馈",
+      "label": "液压执行与检测",
       "x": 688,
       "y": 24,
       "width": 286,
@@ -405,120 +419,198 @@
   ],
   "plcMapping": [
     {
-      "io": "位置环 X0/X1 -> Y0",
-      "device": "位置指令 + 编码器反馈",
-      "role": "输出速度指令"
+      "io": "X0 (DI)",
+      "device": "SB1 启动按钮",
+      "role": "启动液压泵"
     },
     {
-      "io": "速度环 X0/X1 -> Y0",
-      "device": "速度指令 + 编码器反馈",
-      "role": "输出电流指令"
+      "io": "X1 (DI)",
+      "device": "SB2 停止按钮",
+      "role": "停止液压泵"
     },
     {
-      "io": "电流环 X0 -> Y0",
-      "device": "电流指令",
-      "role": "调节 PWM 驱动电机"
+      "io": "Y0 (DO)",
+      "device": "KM1 泵接触器",
+      "role": "驱动电机带动液压泵"
+    },
+    {
+      "io": "Y1 (DO)",
+      "device": "DV1 换向阀线圈",
+      "role": "切换左位，压力油进入液压缸"
     }
   ],
   "wiringTips": [
     {
-      "title": "从内到外调参",
-      "detail": "先调电流环，再调速度环，最后调位置环；外环的响应必须慢于内环。"
+      "title": "油液清洁度",
+      "detail": "液压系统大部分故障来自污染，加油和维修时保持清洁，按周期更换滤芯。"
     },
     {
-      "title": "反馈共用",
-      "detail": "编码器反馈同时送位置环和速度环，接线与分频比要确认一致。"
+      "title": "溢流阀设定",
+      "detail": "溢流阀按系统额定压力的 1.1–1.2 倍设定，起安全保护作用，不能当调速阀长期使用。"
     },
     {
-      "title": "电流环在驱动器内部",
-      "detail": "电流环采样通常在驱动器内部完成，不经过上位机或现场总线。"
+      "title": "换向阀中位机能",
+      "detail": "中位决定停止时泵是否卸荷、液压缸是否锁紧，选型时要确认中位机能。"
+    },
+    {
+      "title": "启动前卸荷",
+      "detail": "泵启动和停机前先把换向阀回中位，避免带压启动和憋压。"
     }
   ],
   "components": [
     {
-      "id": "PWR",
+      "id": "PWR3",
+      "type": "power_3phase",
+      "code": "L1L2L3",
+      "name": "三相电源",
+      "laymanRole": "给驱动液压泵的电机供电。",
+      "techSpec": "AC 380V 50Hz",
+      "x": 173,
+      "y": 90
+    },
+    {
+      "id": "QF1",
+      "type": "breaker",
+      "code": "QF1",
+      "name": "主断路器",
+      "laymanRole": "接通或切断电机主回路。",
+      "techSpec": "三相断路器",
+      "x": 173,
+      "y": 195
+    },
+    {
+      "id": "PWR24",
       "type": "power_24v",
-      "code": "DC 24V",
+      "code": "DC24V",
       "name": "控制电源",
-      "laymanRole": "为控制器和驱动器提供 24V 控制电。",
+      "laymanRole": "给 PLC、按钮和阀线圈提供 24V 控制电。",
       "techSpec": "DC 24V",
       "x": 173,
-      "y": 480
+      "y": 300
     },
     {
-      "id": "MC",
-      "type": "plc",
-      "code": "MC",
-      "name": "运动控制器",
-      "laymanRole": "接收上位指令，发出位置目标。",
-      "techSpec": "位置指令输出",
+      "id": "SB1",
+      "type": "button_no",
+      "code": "SB1",
+      "name": "启动按钮",
+      "laymanRole": "按下后通知 PLC 启动液压泵。",
+      "techSpec": "NO 常开",
       "x": 173,
-      "y": 240,
-      "badgeText": "位置指令输出"
+      "y": 405,
+      "color": "green"
     },
     {
-      "id": "POS",
-      "type": "plc",
-      "code": "POS",
-      "name": "位置环",
-      "laymanRole": "比较目标位置与编码器反馈，算出速度指令。",
-      "techSpec": "外环 · 位置控制",
-      "x": 504,
-      "y": 110,
-      "badgeText": "位置环计算"
+      "id": "SB2",
+      "type": "button_nc",
+      "code": "SB2",
+      "name": "停止按钮",
+      "laymanRole": "按下后停止液压泵。",
+      "techSpec": "NC 常闭",
+      "x": 173,
+      "y": 510,
+      "color": "red"
     },
     {
-      "id": "VEL",
+      "id": "PLC1",
       "type": "plc",
-      "code": "VEL",
-      "name": "速度环",
-      "laymanRole": "比较速度指令与实际转速，算出电流指令。",
-      "techSpec": "中环 · 速度控制",
+      "code": "PLC",
+      "name": "控制核心",
+      "laymanRole": "采集按钮信号，输出接触器和换向阀指令。",
+      "techSpec": "DI: X0,X1 · DO: Y0,Y1",
       "x": 504,
-      "y": 260,
-      "badgeText": "速度环计算"
+      "y": 100
     },
     {
-      "id": "CUR",
-      "type": "plc",
-      "code": "CUR",
-      "name": "电流环",
-      "laymanRole": "调节 PWM，让电机电流跟随指令。",
-      "techSpec": "内环 · 电流控制",
+      "id": "KM1",
+      "type": "contactor",
+      "code": "KM1",
+      "name": "泵接触器",
+      "laymanRole": "吸合后给电机供电，液压泵开始工作。",
+      "techSpec": "24V 线圈 · 三相主触点",
       "x": 504,
-      "y": 410,
-      "badgeText": "电流环调节"
+      "y": 230
+    },
+    {
+      "id": "DV1",
+      "type": "directional_valve",
+      "code": "DV1",
+      "name": "换向阀",
+      "laymanRole": "切换压力油方向，控制液压缸伸出或缩回。",
+      "techSpec": "三位四通电磁换向阀",
+      "x": 504,
+      "y": 340
+    },
+    {
+      "id": "RV1",
+      "type": "relief_valve",
+      "code": "RV1",
+      "name": "溢流阀",
+      "laymanRole": "系统压力超过设定值时打开，把油放回油箱。",
+      "techSpec": "设定 160 bar",
+      "x": 504,
+      "y": 455,
+      "setBar": 160
     },
     {
       "id": "M1",
       "type": "motor",
       "code": "M1",
-      "name": "伺服电机",
-      "laymanRole": "把电流变成转矩，带动负载。",
-      "techSpec": "AC 伺服电机",
+      "name": "泵电机",
+      "laymanRole": "带动液压泵旋转，把机械能变成液压能。",
+      "techSpec": "AC 380V",
       "x": 831,
-      "y": 200
+      "y": 110
     },
     {
-      "id": "ENC",
-      "type": "sensor",
-      "code": "ENC",
-      "name": "编码器",
-      "laymanRole": "测量电机实际位置和速度，送回控制器。",
-      "techSpec": "增量/绝对编码器",
+      "id": "HP1",
+      "type": "hydraulic_pump",
+      "code": "HP1",
+      "name": "液压泵",
+      "laymanRole": "把油箱里的油吸入并加压输出。",
+      "techSpec": "定量泵",
       "x": 831,
-      "y": 390
+      "y": 250
+    },
+    {
+      "id": "PG1",
+      "type": "pressure_gauge",
+      "code": "PG1",
+      "name": "压力表",
+      "laymanRole": "显示泵出口的系统压力。",
+      "techSpec": "0–250 bar",
+      "x": 831,
+      "y": 360
+    },
+    {
+      "id": "HC1",
+      "type": "hydraulic_cylinder",
+      "code": "HC1",
+      "name": "液压缸",
+      "laymanRole": "压力油推动活塞杆伸出，带负载。",
+      "techSpec": "双作用液压缸",
+      "x": 831,
+      "y": 470
+    },
+    {
+      "id": "TANK",
+      "type": "hydraulic_tank",
+      "code": "TANK",
+      "name": "回油箱",
+      "laymanRole": "储存液压油，接收溢流阀和换向阀的回油。",
+      "techSpec": "油箱",
+      "x": 650,
+      "y": 520
     }
   ],
   "wires": [
     {
-      "id": "w_power",
-      "fromId": "PWR",
-      "fromPin": "top",
-      "toId": "MC",
-      "toPin": "bottom",
-      "wireType": "power_24v",
-      "label": "24V 控制电",
+      "id": "w_pwr_qf",
+      "fromId": "PWR3",
+      "fromPin": "bottom",
+      "toId": "QF1",
+      "toPin": "top",
+      "wireType": "l1",
+      "label": "L1 L2 L3",
       "activeInSteps": [
         0,
         1,
@@ -529,14 +621,19 @@
       ]
     },
     {
-      "id": "w_cmd",
-      "fromId": "MC",
+      "id": "w_qf_km1",
+      "fromId": "QF1",
       "fromPin": "right",
-      "toId": "POS",
+      "toId": "KM1",
       "toPin": "left",
-      "wireType": "signal",
-      "label": "位置指令",
+      "wireType": "l1",
+      "label": "380V",
+      "labelAt": {
+        "x": 380,
+        "y": 220
+      },
       "activeInSteps": [
+        0,
         1,
         2,
         3,
@@ -545,14 +642,31 @@
       ]
     },
     {
-      "id": "w_pos_vel",
-      "fromId": "POS",
-      "fromPin": "bottom",
-      "toId": "VEL",
-      "toPin": "top",
-      "wireType": "control",
-      "label": "速度指令",
+      "id": "w_km1_motor",
+      "fromId": "KM1",
+      "fromPin": "right",
+      "toId": "M1",
+      "toPin": "left",
+      "wireType": "l1",
+      "label": "U V W",
       "activeInSteps": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_24_plc",
+      "fromId": "PWR24",
+      "fromPin": "right",
+      "toId": "PLC1",
+      "toPin": "left",
+      "wireType": "power_24v",
+      "label": "+24V",
+      "activeInSteps": [
+        0,
+        1,
         2,
         3,
         4,
@@ -560,465 +674,667 @@
       ]
     },
     {
-      "id": "w_vel_cur",
-      "fromId": "VEL",
+      "id": "w_sb1_plc",
+      "fromId": "SB1",
+      "fromPin": "right",
+      "toId": "PLC1",
+      "toPin": "left",
+      "wireType": "signal",
+      "label": "X0 启动",
+      "waypoints": [
+        {
+          "x": 350,
+          "y": 405
+        },
+        {
+          "x": 350,
+          "y": 100
+        }
+      ],
+      "activeInSteps": [
+        1
+      ]
+    },
+    {
+      "id": "w_sb2_plc",
+      "fromId": "SB2",
+      "fromPin": "right",
+      "toId": "PLC1",
+      "toPin": "bottom",
+      "wireType": "signal",
+      "label": "X1 停止",
+      "activeInSteps": [
+        5
+      ]
+    },
+    {
+      "id": "w_plc_km1",
+      "fromId": "PLC1",
+      "fromPin": "right",
+      "toId": "KM1",
+      "toPin": "right",
+      "wireType": "control",
+      "label": "Y0 泵",
+      "activeInSteps": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_plc_dv1",
+      "fromId": "PLC1",
+      "fromPin": "right",
+      "toId": "DV1",
+      "toPin": "bottom",
+      "wireType": "control",
+      "label": "Y1 换向",
+      "waypoints": [
+        {
+          "x": 620,
+          "y": 100
+        },
+        {
+          "x": 620,
+          "y": 410
+        },
+        {
+          "x": 504,
+          "y": 410
+        }
+      ],
+      "activeInSteps": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_motor_pump",
+      "fromId": "M1",
       "fromPin": "bottom",
-      "toId": "CUR",
+      "toId": "HP1",
       "toPin": "top",
       "wireType": "control",
-      "label": "电流指令",
+      "label": "联轴器",
       "activeInSteps": [
+        1,
+        2,
         3,
-        4,
-        5
+        4
       ]
     },
     {
-      "id": "w_cur_motor",
-      "fromId": "CUR",
-      "fromPin": "right",
-      "toId": "M1",
+      "id": "w_hp_pg",
+      "fromId": "HP1",
+      "fromPin": "bottom",
+      "toId": "PG1",
+      "toPin": "top",
+      "wireType": "hydraulic",
+      "label": "压力",
+      "activeInSteps": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "w_hp_dv",
+      "fromId": "HP1",
+      "fromPin": "left",
+      "toId": "DV1",
       "toPin": "left",
-      "wireType": "control",
-      "label": "PWM / 三相电流",
+      "wireType": "hydraulic",
+      "label": "P 压力油",
+      "waypoints": [
+        {
+          "x": 600,
+          "y": 250
+        },
+        {
+          "x": 600,
+          "y": 290
+        },
+        {
+          "x": 400,
+          "y": 290
+        },
+        {
+          "x": 400,
+          "y": 340
+        }
+      ],
       "activeInSteps": [
-        4,
-        5
+        2,
+        3,
+        4
       ]
     },
     {
-      "id": "w_enc_pos",
-      "fromId": "ENC",
+      "id": "w_hp_rv",
+      "fromId": "HP1",
       "fromPin": "left",
-      "toId": "POS",
-      "toPin": "right",
-      "wireType": "signal",
-      "label": "位置反馈",
+      "toId": "RV1",
+      "toPin": "left",
+      "wireType": "hydraulic",
+      "label": "P 溢流",
       "waypoints": [
         {
-          "x": 720,
-          "y": 390
+          "x": 620,
+          "y": 250
         },
         {
-          "x": 720,
-          "y": 110
+          "x": 620,
+          "y": 400
+        },
+        {
+          "x": 400,
+          "y": 400
+        },
+        {
+          "x": 400,
+          "y": 455
         }
       ],
-      "labelAt": {
-        "x": 650,
-        "y": 150
-      },
       "activeInSteps": [
-        5
+        4
       ]
     },
     {
-      "id": "w_enc_vel",
-      "fromId": "ENC",
-      "fromPin": "left",
-      "toId": "VEL",
-      "toPin": "right",
-      "wireType": "signal",
-      "label": "速度反馈",
-      "waypoints": [
-        {
-          "x": 680,
-          "y": 390
-        },
-        {
-          "x": 680,
-          "y": 260
-        }
-      ],
-      "labelAt": {
-        "x": 640,
-        "y": 250
-      },
+      "id": "w_rv_tank",
+      "fromId": "RV1",
+      "fromPin": "right",
+      "toId": "TANK",
+      "toPin": "left",
+      "wireType": "hydraulic",
+      "label": "回油",
       "activeInSteps": [
-        5
+        4
+      ]
+    },
+    {
+      "id": "w_dv_cyl",
+      "fromId": "DV1",
+      "fromPin": "right",
+      "toId": "HC1",
+      "toPin": "left",
+      "wireType": "hydraulic",
+      "label": "A/B 口",
+      "activeInSteps": [
+        2,
+        3,
+        4
       ]
     }
   ],
   "steps": [
     {
       "stepIndex": 0,
-      "title": "上电待机 · 三环未使能",
-      "laymanSummary": "控制电源接通，运动控制器上电自检，三个环路尚未使能，伺服电机保持静止，编码器没有反馈。",
+      "title": "待机 · 泵停止",
       "durationMs": 2600,
-      "ladderRung": "PWR = ON · ENABLE = 0",
+      "laymanSummary": "电源接通，液压泵未启动，换向阀在中位，液压缸缩回，压力表显示零压。",
+      "ladderRung": "Y0 = 0 · DV1 = 中位",
       "callout": {
-        "targetId": "PWR",
-        "text": "控制电接通，三个环尚未使能"
+        "targetId": "HP1",
+        "text": "待机：泵停止，系统无压"
       },
       "activeWires": [
-        "w_power"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_24_plc"
       ],
       "states": {
-        "PWR": {
+        "PWR3": {
           "energized": true
         },
-        "MC": {
+        "QF1": {
+          "contactsClosed": true
+        },
+        "PWR24": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "位置指令输出"
+          "activeOutputs": []
         },
-        "POS": {
+        "KM1": {
           "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "位置环计算"
+          "contactsClosed": false
         },
-        "VEL": {
-          "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "速度环计算"
+        "DV1": {
+          "position": "center"
         },
-        "CUR": {
-          "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "电流环调节"
+        "RV1": {
+          "open": false,
+          "setBar": 160
         },
         "M1": {
           "motorMode": "stopped",
           "rpm": 0,
           "currentPct": 0
         },
-        "ENC": {
-          "detected": false,
-          "badgeText": "○ 编码器无反馈"
+        "HP1": {
+          "running": false,
+          "pressureBar": 0
+        },
+        "PG1": {
+          "pressureBar": 0
+        },
+        "HC1": {
+          "extended": false
+        },
+        "TANK": {
+          "levelPct": 70
         }
       }
     },
     {
       "stepIndex": 1,
-      "title": "位置指令 · 位置环开始比较",
-      "laymanSummary": "运动控制器发出位置指令，位置环接收目标位置，与编码器反馈比较后开始计算速度指令。",
+      "title": "启动液压泵",
       "durationMs": 3000,
-      "ladderRung": "POS_CMD -> POS_ERR = CMD - FB",
+      "laymanSummary": "按下启动按钮，PLC 输出 Y0 让 KM1 吸合，电机带动液压泵，系统建立 60 bar 压力。",
+      "ladderRung": "X0 = 1 -> Y0 = 1 · 泵运行",
       "callout": {
-        "targetId": "MC",
-        "text": "运动控制器发出位置指令"
+        "targetId": "HP1",
+        "text": "液压泵启动，压力建立"
       },
       "activeWires": [
-        "w_power",
-        "w_cmd"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_km1_motor",
+        "w_24_plc",
+        "w_sb1_plc",
+        "w_plc_km1",
+        "w_motor_pump",
+        "w_hp_pg"
       ],
       "states": {
-        "PWR": {
+        "PWR3": {
           "energized": true
         },
-        "MC": {
-          "energized": true,
-          "activeInputs": [],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置指令输出"
+        "QF1": {
+          "contactsClosed": true
         },
-        "POS": {
+        "PWR24": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": true,
+          "contactsClosed": true
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [
             "X0"
           ],
-          "activeOutputs": [],
-          "badgeText": "位置环计算"
+          "activeOutputs": [
+            "Y0"
+          ]
         },
-        "VEL": {
-          "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "速度环计算"
+        "KM1": {
+          "energized": true,
+          "contactsClosed": true
         },
-        "CUR": {
-          "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "电流环调节"
+        "DV1": {
+          "position": "center"
+        },
+        "RV1": {
+          "open": false,
+          "setBar": 160
         },
         "M1": {
-          "motorMode": "stopped",
-          "rpm": 0,
-          "currentPct": 0
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 80,
+          "direction": "forward"
         },
-        "ENC": {
-          "detected": false,
-          "badgeText": "○ 编码器无反馈"
+        "HP1": {
+          "running": true,
+          "pressureBar": 60
+        },
+        "PG1": {
+          "pressureBar": 60
+        },
+        "HC1": {
+          "extended": false
+        },
+        "TANK": {
+          "levelPct": 70
         }
       }
     },
     {
       "stepIndex": 2,
-      "title": "位置环输出速度指令",
-      "laymanSummary": "位置环把位置误差换算成速度指令，速度环接收后与当前转速比较，开始计算需要的电流指令。",
-      "durationMs": 3000,
-      "ladderRung": "VEL_CMD = Kp * POS_ERR",
+      "title": "换向阀左位 · 液压缸伸出",
+      "durationMs": 3200,
+      "laymanSummary": "PLC 输出 Y1，换向阀切到左位，压力油进入液压缸无杆腔，活塞杆伸出，压力升到 120 bar。",
+      "ladderRung": "Y1 = 1 -> DV1 左位 · 缸伸出",
       "callout": {
-        "targetId": "POS",
-        "text": "位置环输出速度指令"
+        "targetId": "HC1",
+        "text": "换向阀左位，液压缸伸出"
       },
       "activeWires": [
-        "w_power",
-        "w_cmd",
-        "w_pos_vel"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_km1_motor",
+        "w_24_plc",
+        "w_plc_km1",
+        "w_plc_dv1",
+        "w_motor_pump",
+        "w_hp_pg",
+        "w_hp_dv",
+        "w_dv_cyl"
       ],
       "states": {
-        "PWR": {
+        "PWR3": {
           "energized": true
         },
-        "MC": {
-          "energized": true,
-          "activeInputs": [],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置指令输出"
+        "QF1": {
+          "contactsClosed": true
         },
-        "POS": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置环计算"
+        "PWR24": {
+          "energized": true
         },
-        "VEL": {
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [
             "X0"
           ],
-          "activeOutputs": [],
-          "badgeText": "速度环计算"
+          "activeOutputs": [
+            "Y0",
+            "Y1"
+          ]
         },
-        "CUR": {
-          "energized": false,
-          "activeInputs": [],
-          "activeOutputs": [],
-          "badgeText": "电流环调节"
+        "KM1": {
+          "energized": true,
+          "contactsClosed": true
+        },
+        "DV1": {
+          "position": "left"
+        },
+        "RV1": {
+          "open": false,
+          "setBar": 160
         },
         "M1": {
-          "motorMode": "stopped",
-          "rpm": 0,
-          "currentPct": 0
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 92,
+          "direction": "forward"
         },
-        "ENC": {
-          "detected": false,
-          "badgeText": "○ 编码器无反馈"
+        "HP1": {
+          "running": true,
+          "pressureBar": 120
+        },
+        "PG1": {
+          "pressureBar": 120
+        },
+        "HC1": {
+          "extended": true
+        },
+        "TANK": {
+          "levelPct": 70
         }
       }
     },
     {
       "stepIndex": 3,
-      "title": "速度环输出电流指令",
-      "laymanSummary": "速度环把速度误差换算成电流指令，电流环接收后调节 PWM 占空比，准备驱动电机绕组。",
+      "title": "保压 · 液压缸停在伸出端",
       "durationMs": 3000,
-      "ladderRung": "CUR_CMD = Kp * VEL_ERR + Ki * ∫VEL_ERR",
+      "laymanSummary": "换向阀保持左位，液压缸停在伸出端，系统压力升到 150 bar，溢流阀仍未打开。",
+      "ladderRung": "DV1 左位 · P = 150 bar",
       "callout": {
-        "targetId": "VEL",
-        "text": "速度环输出电流指令"
+        "targetId": "PG1",
+        "text": "保压 150 bar"
       },
       "activeWires": [
-        "w_power",
-        "w_cmd",
-        "w_pos_vel",
-        "w_vel_cur"
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_km1_motor",
+        "w_24_plc",
+        "w_plc_km1",
+        "w_plc_dv1",
+        "w_motor_pump",
+        "w_hp_pg",
+        "w_hp_dv",
+        "w_dv_cyl"
       ],
       "states": {
-        "PWR": {
+        "PWR3": {
           "energized": true
         },
-        "MC": {
-          "energized": true,
-          "activeInputs": [],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置指令输出"
+        "QF1": {
+          "contactsClosed": true
         },
-        "POS": {
+        "PWR24": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [
             "X0"
           ],
           "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置环计算"
+            "Y0",
+            "Y1"
+          ]
         },
-        "VEL": {
+        "KM1": {
+          "energized": true,
+          "contactsClosed": true
+        },
+        "DV1": {
+          "position": "left"
+        },
+        "RV1": {
+          "open": false,
+          "setBar": 160
+        },
+        "M1": {
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 96,
+          "direction": "forward"
+        },
+        "HP1": {
+          "running": true,
+          "pressureBar": 150
+        },
+        "PG1": {
+          "pressureBar": 150
+        },
+        "HC1": {
+          "extended": true
+        },
+        "TANK": {
+          "levelPct": 70
+        }
+      }
+    },
+    {
+      "stepIndex": 4,
+      "title": "压力超限 · 溢流阀打开",
+      "durationMs": 3200,
+      "laymanSummary": "系统压力升到 180 bar，超过溢流阀 160 bar 的设定值，溢流阀打开，多余油液回油箱。",
+      "ladderRung": "P > 160 bar -> RV1 开",
+      "callout": {
+        "targetId": "RV1",
+        "text": "溢流阀打开，压力被限制"
+      },
+      "activeWires": [
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_km1_motor",
+        "w_24_plc",
+        "w_plc_km1",
+        "w_plc_dv1",
+        "w_motor_pump",
+        "w_hp_pg",
+        "w_hp_dv",
+        "w_hp_rv",
+        "w_rv_tank",
+        "w_dv_cyl"
+      ],
+      "states": {
+        "PWR3": {
+          "energized": true
+        },
+        "QF1": {
+          "contactsClosed": true
+        },
+        "PWR24": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": false,
+          "contactsClosed": true
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [
             "X0"
           ],
           "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "速度环计算"
+            "Y0",
+            "Y1"
+          ]
         },
-        "CUR": {
+        "KM1": {
+          "energized": true,
+          "contactsClosed": true
+        },
+        "DV1": {
+          "position": "left"
+        },
+        "RV1": {
+          "open": true,
+          "setBar": 160
+        },
+        "M1": {
+          "motorMode": "running",
+          "rpm": 1450,
+          "currentPct": 88,
+          "direction": "forward"
+        },
+        "HP1": {
+          "running": true,
+          "pressureBar": 180
+        },
+        "PG1": {
+          "pressureBar": 180
+        },
+        "HC1": {
+          "extended": true
+        },
+        "TANK": {
+          "levelPct": 70
+        }
+      }
+    },
+    {
+      "stepIndex": 5,
+      "title": "停止泵 · 换向阀回中位",
+      "durationMs": 3000,
+      "laymanSummary": "按下停止按钮，PLC 复位 Y0 和 Y1，泵停止，换向阀回中位，液压缸保持在伸出端。",
+      "ladderRung": "X1 = 1 -> Y0/Y1 = 0 · 中位",
+      "callout": {
+        "targetId": "DV1",
+        "text": "换向阀回中位，泵停止"
+      },
+      "activeWires": [
+        "w_pwr_qf",
+        "w_qf_km1",
+        "w_24_plc",
+        "w_sb2_plc"
+      ],
+      "states": {
+        "PWR3": {
+          "energized": true
+        },
+        "QF1": {
+          "contactsClosed": true
+        },
+        "PWR24": {
+          "energized": true
+        },
+        "SB1": {
+          "pressed": false,
+          "contactsClosed": false
+        },
+        "SB2": {
+          "pressed": true,
+          "contactsClosed": false
+        },
+        "PLC1": {
           "energized": true,
           "activeInputs": [
-            "X0"
+            "X1"
           ],
-          "activeOutputs": [],
-          "badgeText": "电流环调节"
+          "activeOutputs": []
+        },
+        "KM1": {
+          "energized": false,
+          "contactsClosed": false
+        },
+        "DV1": {
+          "position": "center"
+        },
+        "RV1": {
+          "open": false,
+          "setBar": 160
         },
         "M1": {
           "motorMode": "stopped",
           "rpm": 0,
           "currentPct": 0
         },
-        "ENC": {
-          "detected": false,
-          "badgeText": "○ 编码器无反馈"
-        }
-      }
-    },
-    {
-      "stepIndex": 4,
-      "title": "电流环驱动电机",
-      "laymanSummary": "电流环输出三相电流，伺服电机开始转动，转速和电流逐步跟随指令，三个环同时在工作。",
-      "durationMs": 3400,
-      "ladderRung": "PWM = CUR_ERR -> MOTOR",
-      "callout": {
-        "targetId": "CUR",
-        "text": "电流环驱动电机"
-      },
-      "activeWires": [
-        "w_power",
-        "w_cmd",
-        "w_pos_vel",
-        "w_vel_cur",
-        "w_cur_motor"
-      ],
-      "states": {
-        "PWR": {
-          "energized": true
+        "HP1": {
+          "running": false,
+          "pressureBar": 0
         },
-        "MC": {
-          "energized": true,
-          "activeInputs": [],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置指令输出"
+        "PG1": {
+          "pressureBar": 0
         },
-        "POS": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置环计算"
+        "HC1": {
+          "extended": true
         },
-        "VEL": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "速度环计算"
-        },
-        "CUR": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "电流环调节"
-        },
-        "M1": {
-          "motorMode": "running",
-          "rpm": 1500,
-          "currentPct": 60
-        },
-        "ENC": {
-          "detected": false,
-          "badgeText": "○ 编码器无反馈"
-        }
-      }
-    },
-    {
-      "stepIndex": 5,
-      "title": "编码器反馈 · 三环同时修正",
-      "laymanSummary": "编码器把实际位置和速度送回位置环与速度环，三个环根据误差继续修正，直到电机稳定在目标位置。",
-      "durationMs": 3600,
-      "ladderRung": "FB -> POS_ERR / VEL_ERR -> 稳定",
-      "callout": {
-        "targetId": "ENC",
-        "text": "编码器反馈回到位置环"
-      },
-      "activeWires": [
-        "w_power",
-        "w_cmd",
-        "w_pos_vel",
-        "w_vel_cur",
-        "w_cur_motor",
-        "w_enc_pos",
-        "w_enc_vel"
-      ],
-      "states": {
-        "PWR": {
-          "energized": true
-        },
-        "MC": {
-          "energized": true,
-          "activeInputs": [],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置指令输出"
-        },
-        "POS": {
-          "energized": true,
-          "activeInputs": [
-            "X0",
-            "X1"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "位置环计算"
-        },
-        "VEL": {
-          "energized": true,
-          "activeInputs": [
-            "X0",
-            "X1"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "速度环计算"
-        },
-        "CUR": {
-          "energized": true,
-          "activeInputs": [
-            "X0"
-          ],
-          "activeOutputs": [
-            "Y0"
-          ],
-          "badgeText": "电流环调节"
-        },
-        "M1": {
-          "motorMode": "running",
-          "rpm": 3000,
-          "currentPct": 85
-        },
-        "ENC": {
-          "detected": true,
-          "badgeText": "● 编码器反馈中"
+        "TANK": {
+          "levelPct": 70
         }
       }
     }
@@ -1038,7 +1354,11 @@
         control: { active: "#FBBF24", idle: "#3F3722" },
         signal: { active: "#22D3EE", idle: "#1D3944" },
         interlock: { active: "#A78BFA", idle: "#322B4A" },
-        pneumatic: { active: "#2DD4BF", idle: "#1E3B3B" }
+        pneumatic: { active: "#2DD4BF", idle: "#1E3B3B" },
+        analog: { active: "#C084FC", idle: "#3B2A52" },
+        fieldbus: { active: "#F97316", idle: "#4A2A12" },
+        safety: { active: "#FACC15", idle: "#4A3F12" },
+        hydraulic: { active: "#60A5FA", idle: "#1E3A5F" }
       };
 
       const lesson = JSON.parse(document.getElementById("lesson-data").textContent);
@@ -1214,7 +1534,8 @@
           const rpm = state.rpm !== undefined ? state.rpm : (isDelta ? 1450 : mode === "star" ? 920 : 0);
           const currentPct = state.currentPct !== undefined ? state.currentPct : (mode === "star" ? 33 : isDelta ? 100 : 0);
           g.appendChild(el("circle", { cx: -36, cy: -2, r: 26, fill: "#0B1322", stroke: isDelta ? "#10B981" : mode === "star" ? "#F59E0B" : "#475569", "stroke-width": 2.5 }));
-          const rotor = el("g", { class: isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "" });
+          const rotorClass = (isDelta ? "animate-rotor-fast" : isRunning ? "animate-rotor-slow" : "") + (state.direction === "reverse" ? " reverse" : "");
+          const rotor = el("g", { class: rotorClass });
           rotor.appendChild(el("line", { x1: -52, y1: -2, x2: -20, y2: -2, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("line", { x1: -36, y1: -18, x2: -36, y2: 14, stroke: isRunning ? "#38BDF8" : "#64748B", "stroke-width": 2.5 }));
           rotor.appendChild(el("circle", { cx: -36, cy: -2, r: 5, fill: "#0F172A", stroke: "#CBD5E1", "stroke-width": 1.5 }));
@@ -1231,7 +1552,7 @@
             wg.appendChild(svgText(0, 24, "Δ 三角 (380V)", { "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "#34D399" }));
           } else {
             wg.appendChild(svgText(0, 2, "M 3~", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#94A3B8", "font-family": "monospace" }));
-            wg.appendChild(svgText(0, 24, isRunning ? "运转中" : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
+            wg.appendChild(svgText(0, 24, isRunning ? (state.direction === "reverse" ? "反转运行" : state.direction === "forward" ? "正转运行" : "运转中") : "静止待机", { "text-anchor": "middle", "font-size": 9.5, fill: isRunning ? "#34D399" : "#64748B" }));
           }
           g.appendChild(wg);
           g.appendChild(svgText(0, 38, rpm + " RPM · 电流 " + currentPct + "%", { "text-anchor": "middle", "font-size": 9.5, fill: "#CBD5E1", "font-family": "monospace" }));
@@ -1250,9 +1571,11 @@
         } else if (comp.type === "plc") {
           const inputs = state.activeInputs || [];
           const outputs = state.activeOutputs || [];
+          const diLabels = (Array.isArray(comp.diLabels) && comp.diLabels.length === 4) ? comp.diLabels : ["X0", "X1", "X2", "X3"];
+          const doLabels = (Array.isArray(comp.doLabels) && comp.doLabels.length === 4) ? comp.doLabels : ["Y0", "Y1", "Y2", "Y3"];
           g.appendChild(el("rect", { x: -66, y: -22, width: 132, height: 46, rx: 4, fill: "#1E293B", stroke: "#475569", "stroke-width": 1.2 }));
           g.appendChild(svgText(-56, -8, "DI:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
-          ["X0", "X1", "X2", "X3"].forEach(function (pin, idx) {
+          diLabels.forEach(function (pin, idx) {
             const act = inputs.indexOf(pin) !== -1;
             const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", -11)" });
             pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#0EA5E9" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
@@ -1260,7 +1583,7 @@
             g.appendChild(pg);
           });
           g.appendChild(svgText(-56, 13, "DO:", { "font-size": 8, fill: "#94A3B8", "font-family": "monospace" }));
-          ["Y0", "Y1", "Y2", "Y3"].forEach(function (pin, idx) {
+          doLabels.forEach(function (pin, idx) {
             const act = outputs.indexOf(pin) !== -1;
             const pg = el("g", { transform: "translate(" + (-34 + idx * 22) + ", 5)" });
             pg.appendChild(el("rect", { width: 16, height: 11, rx: 2, fill: act ? "#10B981" : "#0F172A", stroke: "#475569", "stroke-width": 0.8 }));
@@ -1312,6 +1635,176 @@
           });
           g.appendChild(el("line", { x1: -24, y1: 9, x2: 24, y2: 9, stroke: active ? "#34D399" : "#475569", "stroke-width": 2, "stroke-linecap": "round" }));
           g.appendChild(svgText(0, 26, state.badgeText || (active ? "● 0V 端子导通" : "○ 端子未接线"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "vfd") {
+          const running = Boolean(state.running || energized);
+          const fault = Boolean(state.fault);
+          const freq = state.freqHz !== undefined ? state.freqHz : (running ? 50 : 0);
+          g.appendChild(el("rect", { x: -48, y: -22, width: 96, height: 44, rx: 4, fill: "#1E293B", stroke: fault ? "#EF4444" : running ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-38, -11, "VFD", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("circle", { cx: 38, cy: -12, r: 4, fill: fault ? "#EF4444" : running ? "#10B981" : "#475569" }));
+          g.appendChild(svgText(0, 4, freq.toFixed(1) + " Hz", { "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, fault ? "▲ 故障跳闸" : running ? (state.direction === "reverse" ? "● 反转运行" : "● 正转运行") : "○ 待机", { "text-anchor": "middle", "font-size": 9.5, fill: fault ? "#F87171" : running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "servo_drive") {
+          const enabled = Boolean(state.enabled || energized);
+          const fault = Boolean(state.fault);
+          const modeText = ({ position: "位置环 P", velocity: "速度环 V", torque: "转矩环 T" })[state.mode] || "位置环 P";
+          g.appendChild(el("rect", { x: -50, y: -22, width: 100, height: 44, rx: 4, fill: "#1E293B", stroke: fault ? "#EF4444" : enabled ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -11, "SERVO", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("circle", { cx: 40, cy: -12, r: 4, fill: fault ? "#EF4444" : enabled ? "#10B981" : "#475569" }));
+          g.appendChild(svgText(0, 4, modeText, { "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: enabled ? "#F8FAFC" : "#94A3B8" }));
+          g.appendChild(svgText(0, 28, fault ? "▲ 驱动器报警" : enabled ? "● 使能输出" : "○ 未使能", { "text-anchor": "middle", "font-size": 9.5, fill: fault ? "#F87171" : enabled ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "encoder") {
+          const running = Boolean(state.running || energized);
+          const ppr = state.pulses !== undefined ? state.pulses : 0;
+          const disk = el("g", { class: "animate-rotor-slow" + (state.direction === "reverse" ? " reverse" : "") });
+          disk.appendChild(el("circle", { cx: -30, cy: -2, r: 15, fill: "#0B1220", stroke: running ? "#38BDF8" : "#475569", "stroke-width": 2 }));
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            disk.appendChild(el("line", { x1: -30 + Math.cos(a) * 10, y1: -2 + Math.sin(a) * 10, x2: -30 + Math.cos(a) * 14, y2: -2 + Math.sin(a) * 14, stroke: running ? "#7DD3FC" : "#64748B", "stroke-width": 1.6 }));
+          }
+          g.appendChild(disk);
+          g.appendChild(svgText(12, -2, ppr + " P", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 26, running ? "● 脉冲反馈中" : "○ 静止无脉冲", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "thermal_relay") {
+          const tripped = Boolean(state.tripped);
+          g.appendChild(el("rect", { x: -46, y: -20, width: 92, height: 40, rx: 3, fill: "#1E293B", stroke: tripped ? "#EF4444" : "#10B981", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-36, -8, "FR", { "font-size": 10, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(el("path", { d: "M -22 -8 l 6 0 l -3 8 l 6 0 l -3 8", fill: "none", stroke: tripped ? "#F87171" : "#FBBF24", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 8, y1: -8, x2: 8, y2: 0, stroke: "#94A3B8", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 34, y1: -8, x2: 34, y2: 0, stroke: "#94A3B8", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: 8, y1: tripped ? 4 : -8, x2: 34, y2: 0, stroke: tripped ? "#F87171" : "#34D399", "stroke-width": 2.2, "stroke-linecap": "round" }));
+          g.appendChild(svgText(0, 28, tripped ? "▲ 过载跳闸" : "● 正常导通", { "text-anchor": "middle", "font-size": 9.5, fill: tripped ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "safety_relay") {
+          const tripped = Boolean(state.tripped);
+          g.appendChild(el("rect", { x: -50, y: -21, width: 100, height: 42, rx: 4, fill: "#1E293B", stroke: tripped ? "#EF4444" : "#10B981", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -10, "SAFETY", { "font-size": 8.5, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          [-28, -18].forEach(function (cx) {
+            g.appendChild(el("circle", { cx: cx, cy: 2, r: 4, fill: tripped ? "#EF4444" : "#10B981" }));
+          });
+          g.appendChild(svgText(18, 5, tripped ? "断开" : "正常", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: tripped ? "#F87171" : "#34D399" }));
+          g.appendChild(svgText(0, 28, tripped ? "▲ 安全回路断开" : "● 双通道正常", { "text-anchor": "middle", "font-size": 9.5, fill: tripped ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "hmi") {
+          const screen = state.screenText || "运行中";
+          const color = state.screenColor === "red" ? "#F87171" : state.screenColor === "amber" ? "#FBBF24" : "#34D399";
+          g.appendChild(el("rect", { x: -52, y: -24, width: 104, height: 48, rx: 4, fill: "#0B1220", stroke: "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -46, y: -18, width: 92, height: 34, rx: 2, fill: "#0F172A", stroke: "#1E293B", "stroke-width": 1 }));
+          g.appendChild(svgText(0, 2, screen, { "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: color, "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, "● 触摸屏在线", { "text-anchor": "middle", "font-size": 9.5, fill: "#94A3B8" }));
+        } else if (comp.type === "conveyor") {
+          const running = Boolean(state.running || energized);
+          const speed = state.speed !== undefined ? state.speed : (running ? 0.5 : 0);
+          g.appendChild(el("rect", { x: -54, y: -14, width: 108, height: 28, rx: 6, fill: "#1E293B", stroke: running ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -44, y1: -4, x2: 44, y2: -4, stroke: running ? "#7DD3FC" : "#64748B", "stroke-width": 3, "stroke-dasharray": "8 6", class: running ? "animate-belt" + (state.direction === "reverse" ? " reverse" : "") : "" }));
+          g.appendChild(svgText(0, 26, running ? "● 运行 " + speed.toFixed(1) + " m/s" : "○ 停止", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "analog_sensor") {
+          const value = state.value !== undefined ? state.value : 4;
+          const unit = state.unit || "mA";
+          const active = Boolean(state.detected || energized);
+          g.appendChild(el("rect", { x: -48, y: -21, width: 96, height: 42, rx: 3, fill: "#1E293B", stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-38, -10, "AI", { "font-size": 9, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 4, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: active ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, active ? "● 模拟量有效" : "○ 无信号", { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "control_block") {
+          const active = Boolean(state.active || energized);
+          g.appendChild(el("rect", { x: -54, y: -22, width: 108, height: 44, rx: 4, fill: "#1E293B", stroke: active ? "#10B981" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -62, y1: -8, x2: -54, y2: -8, stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: -62, y1: 8, x2: -54, y2: 8, stroke: active ? "#38BDF8" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 54, y1: 0, x2: 62, y2: 0, stroke: active ? "#34D399" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(0, 5, state.value || comp.code || "BLOCK", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: active ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, state.badgeText || (active ? "● 运算中" : "○ 待机"), { "text-anchor": "middle", "font-size": 9.5, fill: active ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "hydraulic_pump") {
+          const running = Boolean(state.running || energized);
+          const bar = state.pressureBar !== undefined ? state.pressureBar : 0;
+          g.appendChild(el("circle", { cx: -28, cy: -2, r: 17, fill: "#0B1220", stroke: running ? "#60A5FA" : "#475569", "stroke-width": 2 }));
+          g.appendChild(el("polygon", { points: "-36,4 -20,4 -28,-10", fill: running ? "#60A5FA" : "#64748B" }));
+          g.appendChild(svgText(14, -2, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: running ? "#F8FAFC" : "#94A3B8", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 26, running ? "● 液压泵运行" : "○ 液压泵停止", { "text-anchor": "middle", "font-size": 9.5, fill: running ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "relief_valve") {
+          const open = Boolean(state.open || energized);
+          const bar = state.setBar !== undefined ? state.setBar : 160;
+          g.appendChild(el("rect", { x: -28, y: -16, width: 56, height: 32, rx: 3, fill: "#1E293B", stroke: open ? "#F59E0B" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("line", { x1: -18, y1: 8, x2: -18, y2: -8, stroke: "#94A3B8", "stroke-width": 2 }));
+          g.appendChild(el("path", { d: "M -12 -8 l 8 0 l -8 8 l 8 0", fill: "none", stroke: open ? "#FBBF24" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(12, -2, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, open ? "▲ 溢流开启" : "● 关闭保压", { "text-anchor": "middle", "font-size": 9.5, fill: open ? "#FBBF24" : "#34D399" }));
+        } else if (comp.type === "directional_valve") {
+          const pos = ({ left: 0, center: 1, right: 2 })[state.position] !== undefined ? ({ left: 0, center: 1, right: 2 })[state.position] : 1;
+          [-36, -12, 12].forEach(function (x, idx) {
+            g.appendChild(el("rect", { x: x, y: -15, width: 24, height: 30, rx: 2, fill: idx === pos ? "#1D4ED8" : "#1E293B", stroke: idx === pos ? "#60A5FA" : "#475569", "stroke-width": 1.5 }));
+            if (idx === 0) g.appendChild(el("line", { x1: x + 5, y1: 0, x2: x + 19, y2: 0, stroke: "#CBD5E1", "stroke-width": 2 }));
+            if (idx === 1) { g.appendChild(el("line", { x1: x + 5, y1: -5, x2: x + 19, y2: 5, stroke: "#94A3B8", "stroke-width": 1.6 })); g.appendChild(el("line", { x1: x + 19, y1: -5, x2: x + 5, y2: 5, stroke: "#94A3B8", "stroke-width": 1.6 })); }
+            if (idx === 2) g.appendChild(el("line", { x1: x + 19, y1: 0, x2: x + 5, y2: 0, stroke: "#CBD5E1", "stroke-width": 2 }));
+          });
+          g.appendChild(svgText(0, 27, "● " + ({ left: "左位", center: "中位", right: "右位" })[state.position || "center"], { "text-anchor": "middle", "font-size": 9.5, fill: "#60A5FA" }));
+        } else if (comp.type === "hydraulic_cylinder") {
+          const extended = Boolean(state.extended || energized);
+          const shift = extended ? 26 : 0;
+          g.appendChild(el("rect", { x: -54, y: -14, width: 70, height: 28, rx: 3, fill: "#1E293B", stroke: "#60A5FA", "stroke-width": 1.5 }));
+          g.appendChild(el("rect", { x: -44 + shift, y: -11, width: 10, height: 22, rx: 1, fill: "#60A5FA" }));
+          g.appendChild(el("rect", { x: -34 + shift, y: -3, width: 66, height: 6, rx: 2, fill: extended ? "#93C5FD" : "#CBD5E1" }));
+          g.appendChild(svgText(0, 27, extended ? "▶ 液压缸伸出" : "◀ 液压缸缩回", { "text-anchor": "middle", "font-size": 9.5, fill: extended ? "#60A5FA" : "#94A3B8" }));
+        } else if (comp.type === "hydraulic_tank") {
+          const level = Math.max(0, Math.min(100, state.levelPct !== undefined ? state.levelPct : 60));
+          g.appendChild(el("path", { d: "M -40 -14 L -40 14 L 40 14 L 40 -14", fill: "none", stroke: "#60A5FA", "stroke-width": 2 }));
+          g.appendChild(el("rect", { x: -36, y: 14 - level * 0.28, width: 72, height: level * 0.28, fill: "#1D4ED8", opacity: 0.75 }));
+          g.appendChild(svgText(0, 2, level.toFixed(0) + "%", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, level < 25 ? "▲ 油位偏低" : "● 油位正常", { "text-anchor": "middle", "font-size": 9.5, fill: level < 25 ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "pressure_gauge") {
+          const bar = state.pressureBar !== undefined ? state.pressureBar : 0;
+          const angle = -120 + Math.max(0, Math.min(1, bar / 250)) * 240;
+          g.appendChild(el("circle", { cx: 0, cy: -2, r: 18, fill: "#0B1220", stroke: "#64748B", "stroke-width": 2 }));
+          g.appendChild(el("line", { x1: 0, y1: -2, x2: 0, y2: -15, stroke: bar > 200 ? "#F87171" : "#38BDF8", "stroke-width": 2, transform: "rotate(" + angle + " 0 -2)" }));
+          g.appendChild(el("circle", { cx: 0, cy: -2, r: 3, fill: "#F8FAFC" }));
+          g.appendChild(svgText(0, 27, bar.toFixed(0) + " bar", { "text-anchor": "middle", "font-size": 9.5, fill: "#F8FAFC", "font-family": "monospace" }));
+        } else if (comp.type === "temp_sensor") {
+          const value = state.valueC !== undefined ? state.valueC : 25;
+          g.appendChild(el("line", { x1: -12, y1: -14, x2: -12, y2: 6, stroke: "#94A3B8", "stroke-width": 3 }));
+          g.appendChild(el("circle", { cx: -12, cy: 10, r: 6, fill: value > 80 ? "#EF4444" : value > 50 ? "#F59E0B" : "#38BDF8" }));
+          g.appendChild(svgText(8, 0, value.toFixed(1) + " °C", { "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 28, value > 80 ? "▲ 温度偏高" : "● 温度正常", { "text-anchor": "middle", "font-size": 9.5, fill: value > 80 ? "#F87171" : "#34D399" }));
+        } else if (comp.type === "pressure_transmitter") {
+          const value = state.value !== undefined ? state.value : 0;
+          const unit = state.unit || "bar";
+          g.appendChild(el("circle", { cx: -18, cy: -2, r: 15, fill: "#1E293B", stroke: "#38BDF8", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-18, 2, "PT", { "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#38BDF8", "font-family": "monospace" }));
+          g.appendChild(svgText(16, 0, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, "● 压力变送", { "text-anchor": "middle", "font-size": 9.5, fill: "#34D399" }));
+        } else if (comp.type === "flow_meter") {
+          const value = state.value !== undefined ? state.value : 0;
+          const unit = state.unit || "L/min";
+          g.appendChild(el("circle", { cx: -18, cy: -2, r: 15, fill: "#1E293B", stroke: "#2DD4BF", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-18, 2, "FT", { "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#2DD4BF", "font-family": "monospace" }));
+          g.appendChild(svgText(16, 0, value.toFixed(1) + " " + unit, { "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, "● 流量检测", { "text-anchor": "middle", "font-size": 9.5, fill: "#34D399" }));
+        } else if (comp.type === "heater") {
+          const on = Boolean(state.on || energized);
+          const pct = state.powerPct !== undefined ? state.powerPct : (on ? 100 : 0);
+          const temp = state.tempC !== undefined ? state.tempC : 25;
+          g.appendChild(el("rect", { x: -42, y: -16, width: 84, height: 32, rx: 3, fill: "#1E293B", stroke: on ? "#F59E0B" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(el("path", { d: "M -26 -8 l 8 0 l -4 8 l 8 0 l -4 8", fill: "none", stroke: on ? "#FBBF24" : "#64748B", "stroke-width": 2 }));
+          g.appendChild(svgText(18, 0, pct.toFixed(0) + "%", { "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#F8FAFC", "font-family": "monospace" }));
+          g.appendChild(svgText(0, 27, on ? "● 加热中 " + temp.toFixed(0) + "°C" : "○ 停止 " + temp.toFixed(0) + "°C", { "text-anchor": "middle", "font-size": 9.5, fill: on ? "#FBBF24" : "#94A3B8" }));
+        } else if (comp.type === "remote_io") {
+          const online = Boolean(state.online || energized);
+          g.appendChild(el("rect", { x: -50, y: -18, width: 100, height: 36, rx: 3, fill: "#1E293B", stroke: online ? "#F97316" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-40, -7, "REMOTE I/O", { "font-size": 8, "font-weight": 700, fill: "#F97316", "font-family": "monospace" }));
+          for (let i = 0; i < 4; i++) g.appendChild(el("rect", { x: -36 + i * 19, y: 2, width: 12, height: 9, rx: 1, fill: online ? "#F97316" : "#0F172A", opacity: 0.9 }));
+          g.appendChild(svgText(0, 27, online ? "● 总线在线" : "○ 总线离线", { "text-anchor": "middle", "font-size": 9.5, fill: online ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "network_switch") {
+          const online = Boolean(state.online || energized);
+          g.appendChild(el("rect", { x: -44, y: -16, width: 88, height: 32, rx: 3, fill: "#1E293B", stroke: online ? "#F97316" : "#475569", "stroke-width": 1.5 }));
+          g.appendChild(svgText(-34, -5, "SWITCH", { "font-size": 8, "font-weight": 700, fill: "#F97316", "font-family": "monospace" }));
+          for (let i = 0; i < 4; i++) g.appendChild(el("rect", { x: -34 + i * 18, y: 3, width: 11, height: 8, rx: 1, fill: online ? "#F97316" : "#0F172A" }));
+          g.appendChild(svgText(0, 27, online ? "● 网络在线" : "○ 网络断开", { "text-anchor": "middle", "font-size": 9.5, fill: online ? "#34D399" : "#94A3B8" }));
+        } else if (comp.type === "motion_profile") {
+          const phase = state.phase || "stop";
+          const pct = state.speedPct !== undefined ? state.speedPct : 0;
+          g.appendChild(el("rect", { x: -50, y: -18, width: 100, height: 36, rx: 2, fill: "#0B1220", stroke: "#334155", "stroke-width": 1 }));
+          const pts = "-42,10 -22,-10 22,-10 42,10";
+          g.appendChild(el("polyline", { points: pts, fill: "none", stroke: "#475569", "stroke-width": 1.5 }));
+          const activePoints = { accel: "-42,10 -22,-10", cruise: "-22,-10 22,-10", decel: "22,-10 42,10" };
+          if (activePoints[phase]) g.appendChild(el("polyline", { points: activePoints[phase], fill: "none", stroke: "#38BDF8", "stroke-width": 2.5 }));
+          g.appendChild(svgText(0, 27, ({ accel: "● 加速段", cruise: "● 匀速段", decel: "● 减速段" })[phase] || "○ 停止", { "text-anchor": "middle", "font-size": 9.5, fill: phase === "stop" ? "#94A3B8" : "#38BDF8" }));
         } else {
           const active = closed || energized;
           g.appendChild(el("circle", { cx: -26, cy: 0, r: 4, fill: active ? "#34D399" : "#64748B" }));
@@ -1355,6 +1848,7 @@
           svg.appendChild(el("path", {
             d: route.d, fill: "none", stroke: isActive ? pal.active : pal.idle,
             "stroke-width": isActive ? 3.2 : 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+            "stroke-dasharray": wire.wireType === "fieldbus" ? "7 4" : undefined,
             opacity: isActive ? 0.95 : 0.7
           }));
           if (isActive) {

@@ -114,7 +114,7 @@ python3 scripts/check_lesson.py output/<slug>.html
 
 `vfd` `servo_drive` `encoder` `thermal_relay` `safety_relay` `hmi` `conveyor` `analog_sensor` `control_block`
 
-`hydraulic_pump` `relief_valve` `directional_valve` `hydraulic_cylinder` `pressure_gauge` `temp_sensor` `pressure_transmitter` `flow_meter` `heater` `remote_io` `network_switch` `motion_profile`
+`hydraulic_pump` `relief_valve` `directional_valve` `hydraulic_cylinder` `hydraulic_tank` `pressure_gauge` `temp_sensor` `pressure_transmitter` `flow_meter` `heater` `remote_io` `network_switch` `motion_profile`
 
 PLC 图元默认画 **X0–X3 / Y0–Y3** 八个引脚。可以在元件上写 `diLabels` / `doLabels`（各 4 个标签），把引脚改成 X10–X13、Y20–Y23 这类编号；一块 PLC 仍只有 4 进 4 出，点位更多时用两块 `plc` 元件分别标号。`plcMapping` 里可以列更多点，但画布只点亮图元上的 4+4 个。
 
@@ -148,6 +148,7 @@ PLC 图元默认画 **X0–X3 / Y0–Y3** 八个引脚。可以在元件上写 `
 - 溢流阀：`open` `setBar`
 - 换向阀：`position`（`left` / `center` / `right`）
 - 液压缸：`extended`
+- 液压油箱：`levelPct`
 - 压力表：`pressureBar`
 - 温度传感器：`valueC`
 - 压力变送器：`value` `unit`
