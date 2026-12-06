@@ -41,6 +41,30 @@
 └── evals/evals.json              # 回归测试用的提示词
 ```
 
+## 安装
+
+本仓库本身就是一个技能目录，`SKILL.md` 在根目录，不需要额外的构建步骤。任选一种方式：
+
+**目录安装（推荐）**
+
+```bash
+git clone https://github.com/xingxiaoyiyio/plc-robotics-animation-lesson.git \
+  ~/.claude/skills/plc-robotics-animation-lesson
+```
+
+也可以下载 ZIP 解压后手动放到技能目录。个人技能放 `~/.claude/skills/`，项目内技能放 `<项目>/.claude/skills/`，确认 `SKILL.md` 位于目录根部。
+
+**打包文件安装**
+
+如果客户端支持导入 `.skill` 文件，先用 `skill-creator` 的打包脚本生成，或直接使用目录安装。
+
+**环境要求**
+
+- Python 3.8+（只用标准库，不需要 `pip install`）
+- 可选：Chrome，用于本地截图预览
+
+安装后重新加载技能列表，输入类似“帮我做一个三相电机正反转的动画讲解页面”即可触发；不安装也可以直接按下面的命令行方式使用。
+
 ## 快速开始
 
 ```bash
