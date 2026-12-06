@@ -100,7 +100,9 @@ python3 scripts/check_lesson.py output/lesson.html
 - 导线两端元件存在、锚点与导线类型合法
 - 步骤数 3–6、每步 `activeWires` 与 `states` 引用真实存在
 - 专业释义 / 通俗比喻 / 步骤解说字数符合规范
-- PLC 图元只支持 X0–X3 / Y0–Y3，超出会报错
+- PLC 引脚默认 X0–X3 / Y0–Y3，可用 `diLabels` / `doLabels` 自定义；每步 `activeInputs` / `activeOutputs` 必须在该 PLC 的标签内
+- `plcMapping` 可以列更多 I/O，超出图元标签的只给警告，不报错
+- 导线不能从其他元件的包围盒内部穿过，必要时用 `waypoints` 绕开
 - 页面无外链、无 CDN、标题占位符已替换
 
 ## 图元说明
